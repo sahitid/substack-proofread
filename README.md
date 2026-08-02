@@ -1,36 +1,54 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# ✍️ Substack Proofread
 
-## Getting Started
+Google-Docs-style proofreading for Substack drafts. Share a link with friends;
+they suggest edits (tracked changes) and leave comments in the browser; you
+accept/reject and push the result back into the same Substack draft — footnotes,
+headers, and images intact.
 
-First, run the development server:
+## How it works
+
+Substack's editor is ProseMirror and its (unofficial) API exposes drafts as
+ProseMirror JSON. This app pulls a draft, edits it in TipTap (also ProseMirror)
+so the document never leaves its native format, then writes it back via
+`PUT /api/v1/drafts/{id}`. A fidelity harness proves the round trip is lossless.
+
+- **Dashboard** (`/`) — password-gated; lists your live Substack drafts, one
+  click creates a review session + share link.
+- **Guest page** (`/p/<token>`) — no account needed; suggestion mode is locked
+  on, comments in a sidebar, autosave.
+- **Review page** (`/review/<id>`) — accept/reject each suggestion, resolve
+  comments, then *Push to Substack draft*. A restore endpoint can put the
+  pristine pre-review body back if anything goes wrong.
+
+## Setup
+
+1. `npm install`
+2. Create a Supabase project and run `supabase/migrations/0001_init.sql`.
+3. Copy `.env.example` → `.env.local` and fill in:
+   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
+   - `OWNER_PASSWORD` — your dashboard password
+   - `COOKIE_ENCRYPTION_KEY` — `openssl rand -hex 32`
+4. `npm run dev`, sign in, open **Settings**, and paste your publication
+   subdomain + `connect.sid` cookie (instructions are on the page).
+
+## Fidelity harness
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npx tsx scripts/fidelity.ts fixture                 # synthetic doc
+npx tsx scripts/fidelity.ts file body.json          # saved draft_body JSON
+SUBSTACK_SUBDOMAIN=you SUBSTACK_SID=s%3A... \
+  npx tsx scripts/fidelity.ts live                  # round-trip every real draft (read-only)
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+Run `live` after any Substack editor change — it doubles as a canary for the
+unofficial API.
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+## Caveats
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
-
-## Learn More
-
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- Uses Substack's **internal, unofficial API** — it can change without notice.
+- The `connect.sid` cookie grants full account access. It's stored AES-256-GCM
+  encrypted, used only server-side, and this app is single-owner by design.
+- Substack strips image URLs not hosted on its own bucket; the push step
+  re-uploads foreign images automatically.
+- Concurrent edits are last-write-wins (fine for a handful of friends
+  proofreading asynchronously; suggestions are non-destructive marks anyway).
