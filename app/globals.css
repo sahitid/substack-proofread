@@ -24,3 +24,108 @@ body {
   color: var(--foreground);
   font-family: Arial, Helvetica, sans-serif;
 }
+
+/* ── Editor content ─────────────────────────────────────────── */
+
+.prose-container .tiptap {
+  outline: none;
+  line-height: 1.65;
+  font-size: 1.05rem;
+}
+.prose-container .tiptap > * + * {
+  margin-top: 0.75em;
+}
+.prose-container .tiptap h1 { font-size: 1.7em; font-weight: 700; }
+.prose-container .tiptap h2 { font-size: 1.4em; font-weight: 700; }
+.prose-container .tiptap h3 { font-size: 1.2em; font-weight: 600; }
+.prose-container .tiptap blockquote {
+  border-left: 3px solid #d1d5db;
+  padding-left: 1em;
+  color: #6b7280;
+}
+.prose-container .tiptap ul { list-style: disc; padding-left: 1.4em; }
+.prose-container .tiptap ol { list-style: decimal; padding-left: 1.4em; }
+.prose-container .tiptap pre {
+  background: #f3f4f6;
+  border-radius: 6px;
+  padding: 0.75em 1em;
+  font-family: var(--font-geist-mono), monospace;
+  font-size: 0.9em;
+  overflow-x: auto;
+}
+.prose-container .tiptap a { color: #ea580c; text-decoration: underline; }
+.prose-container .tiptap hr { border: none; border-top: 1px solid #d1d5db; margin: 1.5em 0; }
+.prose-container .tiptap img.substack-image { max-width: 100%; border-radius: 6px; }
+@media (prefers-color-scheme: dark) {
+  .prose-container .tiptap pre { background: #1f2937; }
+  .prose-container .tiptap blockquote { border-color: #4b5563; color: #9ca3af; }
+}
+
+/* ── Suggestion marks (track changes) ───────────────────────── */
+
+.tiptap insert {
+  color: #15803d;
+  background: #dcfce7;
+  text-decoration: underline;
+  text-decoration-color: #86efac;
+}
+.tiptap delete {
+  color: #b91c1c;
+  background: #fee2e2;
+  text-decoration: line-through;
+}
+@media (prefers-color-scheme: dark) {
+  .tiptap insert { color: #86efac; background: rgba(22, 101, 52, 0.35); }
+  .tiptap delete { color: #fca5a5; background: rgba(153, 27, 27, 0.35); }
+}
+
+/* ── Comments ───────────────────────────────────────────────── */
+
+.tiptap .comment-mark {
+  background: #fef3c7;
+  border-bottom: 2px solid #f59e0b;
+  cursor: pointer;
+}
+@media (prefers-color-scheme: dark) {
+  .tiptap .comment-mark { background: rgba(120, 53, 15, 0.45); }
+}
+.comment-flash {
+  animation: comment-flash 1.2s ease-out;
+}
+@keyframes comment-flash {
+  0% { background: #f59e0b; }
+  100% { background: #fef3c7; }
+}
+
+/* ── Substack special blocks ────────────────────────────────── */
+
+.tiptap .footnote {
+  border-top: 1px solid #e5e7eb;
+  margin-top: 1.5em;
+  padding-top: 0.5em;
+  font-size: 0.9em;
+  color: #6b7280;
+}
+.tiptap .footnote::before {
+  content: attr(data-footnote) ". ";
+  font-weight: 700;
+}
+.tiptap .footnote-anchor {
+  color: #ea580c;
+  font-weight: 600;
+  font-size: 0.75em;
+}
+.tiptap .paywall-divider,
+.tiptap .unknown-block {
+  border: 1px dashed #d1d5db;
+  border-radius: 6px;
+  padding: 0.5em 1em;
+  color: #9ca3af;
+  font-size: 0.85em;
+  text-align: center;
+  user-select: none;
+}
+.tiptap .unknown-inline {
+  color: #9ca3af;
+  font-size: 0.85em;
+}
