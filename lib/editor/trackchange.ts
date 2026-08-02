@@ -494,12 +494,33 @@ export const TrackChangeExtension = Extension.create<TrackChangeOptions, TrackCh
           LOG_ENABLED && console.warn('内容变化，执行跟踪修订相关逻辑', transaction.steps.length, transaction)
           const imeContext = getImeContext()
 
-          return createTrackChangeTransaction({
-            editor: this.editor,
-            transaction,
-            newState,
-            imeContext,
-          })
+          try {
+            return createTrackChangeTransaction({
+              editor: this.editor,
+              transaction,
+              newState,
+              imeContext,
+            })
+          } catch (err) {
+            // Some cross-block edits (e.g. deleting across a paragraph/list
+            // boundary) can't be converted into tracked marks. Cancel the edit
+            // entirely rather than corrupt the doc or let it slip untracked.
+            console.warn('trackchange: could not track edit, reverting it', err)
+            const revert = newState.tr
+            for (const tr of [...trackedTransactions].reverse()) {
+              for (let i = tr.steps.length - 1; i >= 0; i--) {
+                const inverted = tr.steps[i].invert(tr.docs[i])
+                try {
+                  revert.step(inverted)
+                } catch {
+                  return null // cannot cleanly revert — let the edit through
+                }
+              }
+            }
+            revert.setMeta(TRACK_MANUAL_CHANGED_META, true)
+            revert.setMeta('addToHistory', false)
+            return revert
+          }
         },
         props: {
           handleDOMEvents: {
