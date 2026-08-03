@@ -66,54 +66,89 @@ function DraftMeta({ d }: { d: DraftRow }) {
 export default function Home() {
   const [conn, setConn] = useState<Connection | null>(null);
   const [hydrated, setHydrated] = useState(false);
+  /** Connected users can browse the marketing page without logging out. */
+  const [showLanding, setShowLanding] = useState(false);
 
   useEffect(() => {
     setConn(getConnection());
     setHydrated(true);
   }, []);
 
+  const scrollToLogin = () => {
+    const el = document.getElementById("connect");
+    el?.scrollIntoView({ behavior: "smooth", block: "start" });
+    // Environments with smooth scrolling disabled silently ignore the call
+    // above; jump instantly if we didn't move.
+    setTimeout(() => {
+      if (el && el.getBoundingClientRect().top > window.innerHeight) {
+        el.scrollIntoView({ behavior: "instant", block: "start" });
+      }
+    }, 500);
+  };
+
   if (!hydrated) return null;
+
+  const viewingLanding = !conn || showLanding;
 
   return (
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-[#e6e6e6] bg-white">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-          <Logo />
+          {/* The logo always goes home to the landing page, staying logged in. */}
+          <button
+            onClick={() => {
+              setShowLanding(true);
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }}
+            className="cursor-pointer"
+            title="Home"
+          >
+            <Logo />
+          </button>
+
           {conn ? (
-            <button
-              onClick={() => {
-                clearConnection();
-                setConn(null);
-              }}
-              className="text-sm text-[#6b6b6b] hover:text-[#1a1a1a]"
-            >
-              <span className="hidden sm:inline">{conn.subdomain}.substack.com · </span>Disconnect
-            </button>
+            <div className="flex items-center gap-2">
+              {viewingLanding ? (
+                <button onClick={() => setShowLanding(false)} className="btn-orange px-4 py-2 text-sm">
+                  Your drafts
+                </button>
+              ) : (
+                <span className="hidden text-sm text-[#9b9b9b] sm:inline">{conn.subdomain}.substack.com</span>
+              )}
+              <button
+                onClick={() => {
+                  clearConnection();
+                  setConn(null);
+                  setShowLanding(false);
+                }}
+                className="text-sm text-[#6b6b6b] hover:text-[#1a1a1a]"
+              >
+                Log out
+              </button>
+            </div>
           ) : (
-            <button
-              onClick={() => {
-                const el = document.getElementById("connect");
-                el?.scrollIntoView({ behavior: "smooth", block: "start" });
-                // Environments with smooth scrolling disabled silently ignore
-                // the call above; jump instantly if we didn't move.
-                setTimeout(() => {
-                  if (el && el.getBoundingClientRect().top > window.innerHeight) {
-                    el.scrollIntoView({ behavior: "instant", block: "start" });
-                  }
-                }, 500);
-              }}
-              className="btn-orange px-4 py-2 text-sm"
-            >
-              Connect
+            <button onClick={scrollToLogin} className="btn-orange px-4 py-2 text-sm">
+              Log in
             </button>
           )}
         </div>
       </header>
 
-      {conn ? <Workspace conn={conn} /> : <Landing onConnected={setConn} />}
+      {viewingLanding ? (
+        <Landing
+          onConnected={(c) => {
+            setConn(c);
+            setShowLanding(false);
+          }}
+          connectedAs={conn?.subdomain ?? null}
+          onBackToDrafts={() => setShowLanding(false)}
+        />
+      ) : (
+        <Workspace conn={conn!} />
+      )}
 
       <footer className="border-t border-[#efefef] py-6 text-center text-sm text-[#9b9b9b]">
-        made with 🧡 by a{" "}
+        made with <span className="mx-0.5">🧡</span> by a{" "}
         <a
           href="https://sahiti.dev"
           target="_blank"
@@ -129,7 +164,15 @@ export default function Home() {
 
 /* ── Public landing + connect ─────────────────────────────────── */
 
-function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
+function Landing({
+  onConnected,
+  connectedAs,
+  onBackToDrafts,
+}: {
+  onConnected: (c: Connection) => void;
+  connectedAs?: string | null;
+  onBackToDrafts?: () => void;
+}) {
   const [subdomain, setSubdomain] = useState("");
   const [cookie, setCookie] = useState("");
   const [busy, setBusy] = useState(false);
@@ -170,6 +213,15 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
           Share a link. Friends suggest edits and leave comments, just like Google Docs. Pull it all back
           into Substack with footnotes, headers, and images intact.
         </p>
+        {connectedAs ? (
+          <button onClick={onBackToDrafts} className="btn-orange mt-6 px-5 py-2.5">
+            Go to your drafts
+          </button>
+        ) : (
+          <a href="#connect" className="btn-orange mt-6 inline-block px-5 py-2.5">
+            Log in with Substack
+          </a>
+        )}
       </section>
 
       <Demo />
@@ -177,8 +229,21 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
       <Features />
 
       <section id="connect" className="mx-auto max-w-md scroll-mt-20 pb-20">
+        {connectedAs ? (
+          <div className="rounded-2xl border border-[#ffb48a] bg-[#fffaf7] p-5 text-center">
+            <p className="font-semibold">
+              You&apos;re logged in as {connectedAs}.substack.com
+            </p>
+            <button onClick={onBackToDrafts} className="btn-orange mt-3 px-5 py-2 text-sm">
+              Go to your drafts
+            </button>
+          </div>
+        ) : (
         <form onSubmit={connect} className="rounded-2xl border border-[#e6e6e6] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
-          <p className="font-semibold">Connect your Substack</p>
+          <p className="font-semibold">Log in with Substack</p>
+          <p className="mt-1 text-sm text-[#6b6b6b]">
+            No account to create. Your publication plus your Substack session is all we need.
+          </p>
           <div className="mt-3 flex items-center gap-1.5">
             <input
               value={subdomain}
@@ -198,7 +263,7 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
             className="mt-2 w-full rounded-lg border border-[#e6e6e6] p-3 font-mono text-xs outline-none focus:border-[#ff6719]"
           />
           <button disabled={busy} className="btn-orange mt-3 w-full py-2.5">
-            {busy ? "Checking…" : "Connect"}
+            {busy ? "Logging in…" : "Log in"}
           </button>
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 
@@ -219,6 +284,7 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
             break if Substack changes things.
           </p>
         </form>
+        )}
       </section>
     </main>
   );
