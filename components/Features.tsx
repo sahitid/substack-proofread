@@ -4,6 +4,22 @@
  * static fallbacks for prefers-reduced-motion.
  */
 
+function Tick({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M4 12.5 9.5 18 20 6.5" />
+    </svg>
+  );
+}
+
+function Ex({ size = 13 }: { size?: number }) {
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
 function Card({ title, blurb, children }: { title: string; blurb: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col rounded-2xl border border-[#e6e6e6] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
@@ -36,8 +52,8 @@ export default function Features() {
             <span className="f-ins">one of a kind</span>.
           </p>
           <div className="f-acceptrow">
-            <span className="f-minibtn f-minibtn-accept">✓ Accept</span>
-            <span className="f-minibtn">✗ Reject</span>
+            <span className="f-minibtn f-minibtn-accept"><Tick /> Accept</span>
+            <span className="f-minibtn"><Ex /> Reject</span>
           </div>
         </Card>
 
@@ -48,7 +64,7 @@ export default function Features() {
             <div className="f-reply">
               <p><strong className="f-name">You</strong> Fixed, it&apos;s from the 2025 report.</p>
             </div>
-            <span className="f-resolve">Resolve ✓</span>
+            <span className="f-resolve">Resolve <Tick size={11} /></span>
           </div>
         </Card>
 
@@ -88,10 +104,10 @@ export default function Features() {
         {/* 6 ── Lossless round trip */}
         <Card title="Nothing gets mangled" blurb="Footnotes, headers, images, and even Substack widgets survive the round trip byte for byte.">
           <ul className="f-check">
-            <li className="f-c f-c-1">Footnotes<sup className="f-fnum">1</sup> <b>✓</b></li>
-            <li className="f-c f-c-2">Headers &amp; lists <b>✓</b></li>
-            <li className="f-c f-c-3">Images &amp; captions <b>✓</b></li>
-            <li className="f-c f-c-4">Subscribe buttons <b>✓</b></li>
+            <li className="f-c f-c-1">Footnotes<sup className="f-fnum">1</sup> <b><Tick size={14} /></b></li>
+            <li className="f-c f-c-2">Headers &amp; lists <b><Tick size={14} /></b></li>
+            <li className="f-c f-c-3">Images &amp; captions <b><Tick size={14} /></b></li>
+            <li className="f-c f-c-4">Subscribe buttons <b><Tick size={14} /></b></li>
           </ul>
         </Card>
       </div>

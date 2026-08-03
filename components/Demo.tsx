@@ -75,7 +75,7 @@ export default function Demo() {
             <span className="demo-chrome-title">The Case for Slow Mornings</span>
             <span className="demo-btn-wrap">
               <span className="demo-push">Push to Substack</span>
-              <span className="demo-done">✓ Pushed</span>
+              <span className="demo-done"><span className="demo-tick" /> Pushed</span>
             </span>
           </div>
 

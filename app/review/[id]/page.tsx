@@ -224,7 +224,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
         }}
         ownerActions={(editor) =>
           session.status === "pushed" || pushState === "done" ? (
-            <span className="text-sm font-medium text-green-700">✓ Pushed to Substack</span>
+            <span className="flex items-center gap-1.5 text-sm font-medium text-green-700"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" /></svg>Pushed to Substack</span>
           ) : (
             <>
               <select

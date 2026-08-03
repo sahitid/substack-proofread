@@ -38,6 +38,43 @@ type Props = {
 
 type PresenceEditor = { name: string; firstSeen: string; lastActive: string };
 
+/** Stroked icons matching the toolbar's icon set (no ✓/✗ text glyphs). */
+function CheckIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M4 12.5 9.5 18 20 6.5" />
+    </svg>
+  );
+}
+
+function CrossIcon({ size = 15 }: { size?: number }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.6"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+    >
+      <path d="M6 6l12 12M18 6L6 18" />
+    </svg>
+  );
+}
+
 export default function ReviewEditor({
   initialDoc,
   title,
@@ -309,18 +346,20 @@ export default function ReviewEditor({
                     <button
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => editor.commands.acceptChange()}
-                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-green-700 hover:bg-green-50"
+                      className="flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-green-700 hover:bg-green-50"
                       title="Accept the suggestion at the cursor"
                     >
-                      ✓ Accept
+                      <CheckIcon />
+                      Accept
                     </button>
                     <button
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => editor.commands.rejectChange()}
-                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-red-700 hover:bg-red-50"
+                      className="flex h-8 items-center gap-1.5 rounded-md px-2 text-[13px] font-medium text-red-700 hover:bg-red-50"
                       title="Reject the suggestion at the cursor"
                     >
-                      ✗ Reject
+                      <CrossIcon />
+                      Reject
                     </button>
                     <button
                       onMouseDown={(e) => e.preventDefault()}

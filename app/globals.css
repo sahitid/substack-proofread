@@ -698,3 +698,17 @@ body {
   .f-reply, .f-resolve, .f-chip-2, .f-lock { opacity: 1; transform: none; }
   .f-c b { opacity: 1; }
 }
+
+/* Stroked check for the demo's "Pushed" chip (matches the toolbar icons) */
+.demo-tick {
+  display: inline-block;
+  width: 11px;
+  height: 6px;
+  border-left: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(-45deg) translateY(-2px);
+  margin-right: 4px;
+}
+.f-minibtn { display: inline-flex; align-items: center; gap: 4px; }
+.f-resolve { display: inline-flex; align-items: center; gap: 3px; }
+.f-c b { display: inline-flex; align-items: center; }
