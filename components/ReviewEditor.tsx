@@ -157,6 +157,10 @@ export default function ReviewEditor({
     };
   }, [shareToken, editor, readOnly, userName, role]);
 
+  const railRef = useRef<HTMLDivElement | null>(null);
+  const composerRef = useRef<HTMLDivElement | null>(null);
+  const [composerOffset, setComposerOffset] = useState(0);
+
   const startComment = useCallback(() => {
     if (!editor) return;
     const { from, to } = editor.state.selection;
@@ -164,10 +168,19 @@ export default function ReviewEditor({
       alert("Select some text to comment on first.");
       return;
     }
+    // Anchor the composer card beside the selected line, Google-Docs style.
+    const selectionTop = editor.view.coordsAtPos(from).top;
+    const railTop = railRef.current?.getBoundingClientRect().top ?? selectionTop;
+    setComposerOffset(Math.max(0, Math.round(selectionTop - railTop)));
+
     const markId = crypto.randomUUID();
     editor.chain().focus().setMark("comment", { id: markId }).run();
     setActiveMarkId(markId);
     setDraftComment("");
+    // On stacked layouts the rail lives below the post; bring the composer into view.
+    requestAnimationFrame(() => {
+      if (window.innerWidth < 1024) composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
   }, [editor]);
 
   const submitComment = useCallback(async () => {
@@ -351,30 +364,6 @@ export default function ReviewEditor({
         </div>
       )}
 
-      {/* Comment composer */}
-      {activeMarkId && (
-        <div className="border-b border-[#e6e6e6] bg-[#fffaf7]">
-          <div className="mx-auto max-w-[680px] px-4 py-3">
-            <textarea
-              autoFocus
-              value={draftComment}
-              onChange={(e) => setDraftComment(e.target.value)}
-              placeholder="Write your comment…"
-              className="w-full rounded-lg border border-[#e6e6e6] bg-white p-3 text-sm outline-none focus:border-[#ff6719]"
-              rows={2}
-            />
-            <div className="mt-2 flex gap-2">
-              <button onClick={submitComment} className="btn-orange px-4 py-1.5 text-sm">
-                Comment
-              </button>
-              <button onClick={cancelComment} className="btn-ghost px-4 py-1.5 text-sm">
-                Cancel
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
-
       {/* Post + comments rail */}
       <div className="mx-auto w-full max-w-6xl flex-1 px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
         <main className="mx-auto w-full max-w-[680px] py-10">
@@ -390,7 +379,47 @@ export default function ReviewEditor({
         </main>
 
         <aside className="pb-16 lg:pt-10">
-          <div className="lg:sticky lg:top-20">
+          <div ref={railRef} className="lg:sticky lg:top-20">
+            {/* New-comment composer, anchored beside the selected line (Google-Docs style) */}
+            {activeMarkId && (
+              <div
+                ref={composerRef}
+                className="mb-3 rounded-xl border border-[#ffb48a] bg-white p-3 shadow-[0_4px_14px_rgba(255,103,25,0.12)]"
+                style={
+                  typeof window !== "undefined" && window.innerWidth >= 1024
+                    ? { marginTop: composerOffset }
+                    : undefined
+                }
+              >
+                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#d4551a]">
+                  New comment
+                </p>
+                <textarea
+                  autoFocus
+                  value={draftComment}
+                  onChange={(e) => setDraftComment(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter" && !e.shiftKey) {
+                      e.preventDefault();
+                      void submitComment();
+                    }
+                    if (e.key === "Escape") cancelComment();
+                  }}
+                  placeholder="Write your comment…"
+                  className="w-full rounded-lg border border-[#e6e6e6] bg-white p-2.5 text-sm outline-none focus:border-[#ff6719]"
+                  rows={3}
+                />
+                <div className="mt-2 flex gap-2">
+                  <button onClick={submitComment} className="btn-orange px-3.5 py-1.5 text-sm">
+                    Comment
+                  </button>
+                  <button onClick={cancelComment} className="btn-ghost px-3.5 py-1.5 text-sm">
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+
             <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
               Comments{openComments.length > 0 ? ` (${openComments.length})` : ""}
             </h3>

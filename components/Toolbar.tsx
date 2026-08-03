@@ -89,6 +89,44 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
     setStyleOpen(false);
   };
 
+  const insertImage = () => {
+    const url = window.prompt("Image URL (re-hosted on Substack's CDN when the author pushes)");
+    if (!url) return;
+    const src = /^https?:\/\//i.test(url) ? url : `https://${url}`;
+    // Substack's exact two-level structure: captionedImage > image2.
+    editor
+      .chain()
+      .focus()
+      .insertContent({
+        type: "captionedImage",
+        content: [{ type: "image2", attrs: { raw: { src, fullscreen: true, imageSize: "normal" } } }],
+      })
+      .run();
+  };
+
+  const insertFootnote = () => {
+    let count = 0;
+    editor.state.doc.descendants((node) => {
+      if (node.type.name === "footnoteAnchor") count++;
+    });
+    const number = count + 1;
+    editor
+      .chain()
+      .focus()
+      .insertContent({ type: "footnoteAnchor", attrs: { raw: { number } } })
+      .run();
+    // Append the footnote body at the very end of the doc (fresh position
+    // after the anchor insert above).
+    editor
+      .chain()
+      .insertContentAt(editor.state.doc.content.size, {
+        type: "footnote",
+        attrs: { raw: { number } },
+        content: [{ type: "paragraph", content: [{ type: "text", text: "Write the footnote here." }] }],
+      })
+      .run();
+  };
+
   const setLink = () => {
     if (editor.isActive("link")) {
       editor.chain().focus().extendMarkRange("link").unsetMark("link").run();
@@ -166,6 +204,14 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
 
       <ToolButton title="Link" active={editor.isActive("link")} onClick={setLink}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>
+      </ToolButton>
+      <ToolButton title="Insert image from URL" onClick={insertImage}>
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></svg>
+      </ToolButton>
+      <ToolButton title="Insert footnote" onClick={insertFootnote}>
+        <span className="text-[13px]" style={{ fontFamily: "var(--font-serif), Georgia, serif" }}>
+          x<sup className="text-[9px] font-bold text-[#d4551a]">1</sup>
+        </span>
       </ToolButton>
 
       <Divider />
