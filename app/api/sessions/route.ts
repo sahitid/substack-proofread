@@ -20,6 +20,18 @@ export async function POST(req: Request) {
     const draftId = Number(body.draftId);
     if (!conn || !draftId) return Response.json({ error: "subdomain, connectSid, draftId required" }, { status: 400 });
 
+    // One live session per draft: creating a second link would fork the review.
+    const existing = await storage().findSessionByDraft(conn.subdomain, draftId);
+    if (existing) {
+      return Response.json(
+        {
+          error: "this draft already has an active proofread link. Open its review or delete the session first.",
+          existingSessionId: existing.id,
+        },
+        { status: 409 },
+      );
+    }
+
     const draft = await getDraft(conn, draftId);
     if (draft.is_published) {
       return Response.json(

@@ -13,6 +13,7 @@ type SessionRow = {
   status: string;
   shareToken: string;
   substackDraftId: number;
+  editMode?: "open" | "single";
 };
 
 type VersionRow = { id: string; label: string; createdAt: string };
@@ -37,6 +38,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
   const [copied, setCopied] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [versions, setVersions] = useState<VersionRow[]>([]);
+  const [editMode, setEditMode] = useState<"open" | "single">("open");
 
   useEffect(() => {
     // Owner token comes from the URL fragment (never sent to the server in the
@@ -56,6 +58,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
       .then((d) => {
         setSession(d.session);
         setComments(d.comments);
+        setEditMode(d.session.editMode ?? "open");
       })
       .catch((e) => setError(String(e instanceof Error ? e.message : e)));
   }, [id]);
@@ -201,6 +204,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
         role="owner"
         readOnly={session.status !== "open"}
         backHref="/"
+        shareToken={session.shareToken}
         onSaveDoc={saveDoc}
         onAddComment={async (markId, body, parentId) => {
           const r = await fetch(`/api/p/${session.shareToken}/comments`, {
@@ -223,6 +227,23 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
             <span className="text-sm font-medium text-green-700">✓ Pushed to Substack</span>
           ) : (
             <>
+              <select
+                value={editMode}
+                onChange={(e) => {
+                  const mode = e.target.value as "open" | "single";
+                  setEditMode(mode);
+                  void fetch(`/api/sessions/${id}`, {
+                    method: "PATCH",
+                    headers: { "Content-Type": "application/json", "x-owner-token": ownerToken },
+                    body: JSON.stringify({ editMode: mode }),
+                  });
+                }}
+                className="btn-ghost cursor-pointer px-3 py-2 text-sm"
+                title="Who can edit at the same time"
+              >
+                <option value="open">Everyone edits at once</option>
+                <option value="single">One editor at a time</option>
+              </select>
               <button onClick={() => void toggleHistory()} className="btn-ghost px-4 py-2 text-sm" title="Version history">
                 🕘 History
               </button>

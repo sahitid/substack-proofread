@@ -30,7 +30,16 @@ export async function PATCH(req: Request, { params }: Params) {
     const denied = requireOwner(req, session);
     if (denied) return denied;
 
-    const { doc } = (await req.json()) as { doc?: unknown };
+    const { doc, editMode } = (await req.json()) as { doc?: unknown; editMode?: string };
+
+    if (editMode !== undefined) {
+      if (editMode !== "open" && editMode !== "single") {
+        return Response.json({ error: "editMode must be 'open' or 'single'" }, { status: 400 });
+      }
+      await storage().setEditMode(id, editMode);
+      if (!doc) return Response.json({ ok: true });
+    }
+
     if (!doc) return Response.json({ error: "doc required" }, { status: 400 });
     if (docTooLarge(doc)) return Response.json({ error: "document too large" }, { status: 413 });
     await storage().updateSessionDoc(id, doc as never);

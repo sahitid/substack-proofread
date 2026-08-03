@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis";
-import type { CommentRow, ProofreadStorage, SessionRow, VersionMeta } from "./types";
+import type { CommentRow, PresenceRow, ProofreadStorage, SessionRow, VersionMeta } from "./types";
 import type { PMNode } from "@/lib/editor/convert";
 
 /**
@@ -42,7 +42,43 @@ export const redisStorage: ProofreadStorage = {
     await Promise.all([
       redis().set(`sp:session:${s.id}`, row, { ex: SESSION_TTL_SECONDS }),
       redis().set(`sp:token:${s.shareToken}`, s.id, { ex: SESSION_TTL_SECONDS }),
+      redis().set(`sp:draft:${s.subdomain}:${s.substackDraftId}`, s.id, { ex: SESSION_TTL_SECONDS }),
     ]);
+  },
+
+  async findSessionByDraft(subdomain, draftId) {
+    const id = asObj<string>(await redis().get(`sp:draft:${subdomain}:${draftId}`));
+    if (!id) return null;
+    const session = await this.getSession(id);
+    if (!session) {
+      await redis().del(`sp:draft:${subdomain}:${draftId}`); // stale index
+      return null;
+    }
+    return session;
+  },
+
+  async setEditMode(id, mode) {
+    const row = await this.getSession(id);
+    if (!row) throw new Error("session not found");
+    await redis().set(`sp:session:${id}`, { ...row, editMode: mode }, { ex: SESSION_TTL_SECONDS });
+  },
+
+  async touchPresence(sessionId, name) {
+    const key = `sp:presence:${sessionId}`;
+    const existing = asObj<PresenceRow>(await redis().hget(key, name));
+    const now = new Date().toISOString();
+    await redis().hset(key, { [name]: { name, firstSeen: existing?.firstSeen ?? now, lastActive: now } });
+    await redis().expire(key, 120);
+  },
+
+  async listPresence(sessionId) {
+    const all = await redis().hgetall(`sp:presence:${sessionId}`);
+    if (!all) return [];
+    const cutoff = Date.now() - 40_000;
+    return Object.values(all)
+      .map((v) => v as PresenceRow)
+      .filter((p) => new Date(p.lastActive).getTime() > cutoff)
+      .sort((a, b) => a.firstSeen.localeCompare(b.firstSeen));
   },
 
   async getSession(id) {
@@ -82,8 +118,10 @@ export const redisStorage: ProofreadStorage = {
       redis().del(`sp:session:${id}`),
       redis().del(`sp:comments:${id}`),
       redis().del(`sp:vmeta:${id}`),
+      redis().del(`sp:presence:${id}`),
       ...versions.map((v) => redis().del(`sp:vdoc:${id}:${v.id}`)),
       row ? redis().del(`sp:token:${row.shareToken}`) : Promise.resolve(0),
+      row ? redis().del(`sp:draft:${row.subdomain}:${row.substackDraftId}`) : Promise.resolve(0),
     ]);
   },
 

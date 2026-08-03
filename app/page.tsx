@@ -257,43 +257,60 @@ function Workspace({ conn }: { conn: Connection }) {
     setTimeout(() => setCopied(null), 1500);
   };
 
+  const [view, setView] = useState<"list" | "tiles">("list");
+  useEffect(() => {
+    const saved = localStorage.getItem("sp_view");
+    if (saved === "tiles" || saved === "list") setView(saved);
+  }, []);
+  const switchView = (v: "list" | "tiles") => {
+    setView(v);
+    localStorage.setItem("sp_view", v);
+  };
+
+  const sessionForDraft = (draftId: number) => sessions.find((s) => s.draftId === draftId);
+
+  const DraftActions = ({ d, s }: { d: DraftRow; s: MySession | undefined }) => (
+    <div className="flex shrink-0 flex-wrap items-center gap-2">
+      {s ? (
+        <>
+          <a href={`/review/${s.id}#${s.ownerToken}`} className="btn-orange px-4 py-2 text-sm">
+            Review proofread
+          </a>
+          <button onClick={() => copyLink(s)} className="btn-ghost px-3 py-2 text-sm" title="Copy the link your friends use">
+            {copied === s.id ? "Copied!" : "Copy link"}
+          </button>
+          <button
+            onClick={() => void deleteSession(s)}
+            className="btn-ghost px-2.5 py-2 text-sm !text-[#9b9b9b] hover:!text-red-600"
+            title="Delete this review session"
+          >
+            ✕
+          </button>
+        </>
+      ) : (
+        <button
+          onClick={() => void createSession(d)}
+          disabled={busyDraft === d.id}
+          className="btn-ghost px-4 py-2 text-sm"
+        >
+          {busyDraft === d.id ? "Creating…" : "Send for proofreading"}
+        </button>
+      )}
+    </div>
+  );
+
+  const ActiveChip = ({ s }: { s: MySession }) => (
+    <span
+      className="flex items-center gap-1.5 rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]"
+      title="Friends with the link can suggest edits right now"
+    >
+      <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6719]" />
+      REVIEW OPEN
+    </span>
+  );
+
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
-      {sessions.length > 0 && (
-        <section className="mb-10">
-          <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
-            Your review sessions
-          </h2>
-          <ul className="space-y-2">
-            {sessions.map((s) => (
-              <li
-                key={s.id}
-                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#e6e6e6] px-4 py-3 text-sm"
-              >
-                <span
-                  className="min-w-0 flex-1 truncate font-bold"
-                  style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
-                >
-                  {s.title || "Untitled"}
-                </span>
-                <a
-                  href={`/review/${s.id}#${s.ownerToken}`}
-                  className="font-semibold text-[#d4551a] hover:underline"
-                >
-                  Review &amp; push back
-                </a>
-                <button onClick={() => copyLink(s)} className="text-[#6b6b6b] hover:underline">
-                  {copied === s.id ? "Copied!" : "Copy share link"}
-                </button>
-                <button onClick={() => void deleteSession(s)} className="text-[#9b9b9b] hover:text-red-600">
-                  Delete
-                </button>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
       {error && <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {!drafts && !error ? (
         <p className="py-10 text-center text-[#9b9b9b]">Loading your Substack drafts…</p>
@@ -303,42 +320,102 @@ function Workspace({ conn }: { conn: Connection }) {
         (() => {
           const unpublished = (drafts ?? []).filter((d) => !d.is_published);
           const published = (drafts ?? []).filter((d) => d.is_published);
+          const orphanSessions = sessions.filter((s) => !(drafts ?? []).some((d) => d.id === s.draftId));
           return (
             <>
-              <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
-                Drafts{unpublished.length > 0 ? ` (${unpublished.length})` : ""}
-              </h2>
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
+                  Drafts{unpublished.length > 0 ? ` (${unpublished.length})` : ""}
+                </h2>
+                <div className="flex items-center gap-1 rounded-lg bg-[#f2f2f2] p-0.5" role="group" aria-label="View">
+                  <button
+                    onClick={() => switchView("list")}
+                    className={"rounded-md px-2 py-1 " + (view === "list" ? "bg-white shadow-sm" : "opacity-50 hover:opacity-80")}
+                    title="List view"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
+                  </button>
+                  <button
+                    onClick={() => switchView("tiles")}
+                    className={"rounded-md px-2 py-1 " + (view === "tiles" ? "bg-white shadow-sm" : "opacity-50 hover:opacity-80")}
+                    title="Tile view"
+                  >
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
+                  </button>
+                </div>
+              </div>
+
               {unpublished.length === 0 && (
                 <p className="py-6 text-sm text-[#9b9b9b]">
                   No unpublished drafts right now. Start one on Substack and it will show up here.
                 </p>
               )}
-              <ul className="divide-y divide-[#efefef]">
-                {unpublished.map((d) => (
-                  <li key={d.id} className="flex items-start justify-between gap-4 py-5">
-                    <div className="min-w-0">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <p
-                          className="truncate text-[19px] font-bold leading-snug"
+
+              <ul className={view === "tiles" ? "grid gap-3 sm:grid-cols-2" : "space-y-3"}>
+                {unpublished.map((d) => {
+                  const s = sessionForDraft(d.id);
+                  return (
+                    <li
+                      key={d.id}
+                      className={
+                        "rounded-xl border p-4 transition-colors " +
+                        (s
+                          ? "border-[#ffb48a] bg-[#fffaf7] shadow-[0_1px_6px_rgba(255,103,25,0.08)]"
+                          : "border-[#e6e6e6] hover:border-[#d8d8d8]") +
+                        (view === "tiles" ? " flex flex-col gap-3" : " flex flex-wrap items-center justify-between gap-3")
+                      }
+                    >
+                      <div className="min-w-0">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p
+                            className="truncate text-[18px] font-bold leading-snug"
+                            style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                          >
+                            {d.draft_title || "Untitled"}
+                          </p>
+                          {s ? <ActiveChip s={s} /> : <DraftBadges d={d} />}
+                        </div>
+                        {d.draft_subtitle && <p className="mt-0.5 truncate text-sm text-[#6b6b6b]">{d.draft_subtitle}</p>}
+                        <DraftMeta d={d} />
+                      </div>
+                      <DraftActions d={d} s={s} />
+                    </li>
+                  );
+                })}
+              </ul>
+
+              {orphanSessions.length > 0 && (
+                <section className="mt-10">
+                  <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
+                    Sessions for older drafts
+                  </h2>
+                  <ul className="space-y-2">
+                    {orphanSessions.map((s) => (
+                      <li
+                        key={s.id}
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#ffb48a] bg-[#fffaf7] px-4 py-3 text-sm"
+                      >
+                        <ActiveChip s={s} />
+                        <span
+                          className="min-w-0 flex-1 truncate font-bold"
                           style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
                         >
-                          {d.draft_title || "Untitled"}
-                        </p>
-                        <DraftBadges d={d} />
-                      </div>
-                      {d.draft_subtitle && <p className="mt-0.5 truncate text-sm text-[#6b6b6b]">{d.draft_subtitle}</p>}
-                      <DraftMeta d={d} />
-                    </div>
-                    <button
-                      onClick={() => void createSession(d)}
-                      disabled={busyDraft === d.id}
-                      className="btn-orange shrink-0 px-4 py-2 text-sm"
-                    >
-                      {busyDraft === d.id ? "Creating…" : "Send for proofreading"}
-                    </button>
-                  </li>
-                ))}
-              </ul>
+                          {s.title || "Untitled"}
+                        </span>
+                        <a href={`/review/${s.id}#${s.ownerToken}`} className="font-semibold text-[#d4551a] hover:underline">
+                          Review proofread
+                        </a>
+                        <button onClick={() => copyLink(s)} className="text-[#6b6b6b] hover:underline">
+                          {copied === s.id ? "Copied!" : "Copy link"}
+                        </button>
+                        <button onClick={() => void deleteSession(s)} className="text-[#9b9b9b] hover:text-red-600">
+                          Delete
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              )}
 
               {published.length > 0 && (
                 <details className="mt-10">

@@ -15,9 +15,17 @@ export type SessionRow = {
   doc: PMNode;
   originalDoc: PMNode;
   status: SessionStatus;
+  /** "open" = everyone edits at once; "single" = one active editor, others watch. */
+  editMode?: "open" | "single";
   createdAt: string;
   updatedAt: string;
   pushedAt: string | null;
+};
+
+export type PresenceRow = {
+  name: string;
+  firstSeen: string;
+  lastActive: string;
 };
 
 export type CommentRow = {
@@ -46,9 +54,16 @@ export interface ProofreadStorage {
   createSession(s: Omit<SessionRow, "status" | "createdAt" | "updatedAt" | "pushedAt">): Promise<void>;
   getSession(id: string): Promise<SessionRow | null>;
   getSessionByToken(token: string): Promise<SessionRow | null>;
+  /** The one live session for a draft, if any (one session per draft). */
+  findSessionByDraft(subdomain: string, draftId: number): Promise<SessionRow | null>;
   updateSessionDoc(id: string, doc: PMNode): Promise<void>;
+  setEditMode(id: string, mode: "open" | "single"): Promise<void>;
   markSessionPushed(id: string): Promise<void>;
   deleteSession(id: string): Promise<void>;
+
+  /** Presence heartbeats (who is in the editor right now). */
+  touchPresence(sessionId: string, name: string): Promise<void>;
+  listPresence(sessionId: string): Promise<PresenceRow[]>;
 
   addComment(c: CommentRow): Promise<void>;
   listComments(sessionId: string): Promise<CommentRow[]>;

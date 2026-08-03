@@ -32,7 +32,11 @@ type Props = {
   ownerActions?: (editor: Editor) => React.ReactNode;
   /** Where the top-left back chevron points; omitted = wordmark instead (guest view). */
   backHref?: string;
+  /** Enables presence heartbeats, live doc sync, and the one-editor-at-a-time lock. */
+  shareToken?: string;
 };
+
+type PresenceEditor = { name: string; firstSeen: string; lastActive: string };
 
 export default function ReviewEditor({
   initialDoc,
@@ -46,12 +50,18 @@ export default function ReviewEditor({
   onResolveComment,
   ownerActions,
   backHref,
+  shareToken,
 }: Props) {
   const [comments, setComments] = useState<CommentRow[]>(initialComments);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "dirty" | "error">("saved");
   const [activeMarkId, setActiveMarkId] = useState<string | null>(null);
   const [draftComment, setDraftComment] = useState("");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const saveStateRef = useRef(saveState);
+  saveStateRef.current = saveState;
+  const [others, setOthers] = useState<PresenceEditor[]>([]);
+  const [lockedBy, setLockedBy] = useState<string | null>(null);
+  const lastSyncedAt = useRef<string | null>(null);
 
   const editor = useEditor({
     extensions: editorExtensions({
@@ -88,6 +98,64 @@ export default function ReviewEditor({
     window.addEventListener("beforeunload", flush);
     return () => window.removeEventListener("beforeunload", flush);
   }, [editor, onSaveDoc]);
+
+  // Presence heartbeat: announce ourselves, learn who else is here, enforce
+  // the one-editor-at-a-time mode, and pull fresh content while idle.
+  useEffect(() => {
+    if (!shareToken || !editor || readOnly) return;
+    let stopped = false;
+
+    const beat = async () => {
+      try {
+        const r = await fetch(`/api/p/${shareToken}/presence`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ name: userName }),
+        });
+        if (!r.ok || stopped) return;
+        const d = (await r.json()) as {
+          editors: PresenceEditor[];
+          editMode: "open" | "single";
+          updatedAt: string;
+        };
+        const notMe = d.editors.filter((e) => e.name !== userName);
+        setOthers(notMe);
+
+        // Single-editor mode: the author always wins; among guests, whoever
+        // arrived first keeps the pen. Everyone else watches.
+        let locked: string | null = null;
+        if (d.editMode === "single" && role !== "owner") {
+          const me = d.editors.find((e) => e.name === userName);
+          const winner = notMe.find((e) => e.name === "Author" || (me && e.firstSeen < me.firstSeen));
+          locked = winner?.name ?? null;
+        }
+        setLockedBy(locked);
+        editor.setEditable(!locked);
+
+        // Live sync: adopt others' changes whenever we have nothing unsaved.
+        if (lastSyncedAt.current === null) {
+          lastSyncedAt.current = d.updatedAt;
+        } else if (d.updatedAt > lastSyncedAt.current && saveStateRef.current === "saved") {
+          const dr = await fetch(`/api/p/${shareToken}`);
+          if (dr.ok && !stopped) {
+            const dd = await dr.json();
+            editor.commands.setContent(dd.doc, { emitUpdate: false });
+            if (Array.isArray(dd.comments)) setComments(dd.comments);
+            lastSyncedAt.current = d.updatedAt;
+          }
+        }
+      } catch {
+        // presence is best-effort
+      }
+    };
+
+    void beat();
+    const timer = setInterval(() => void beat(), 15_000);
+    return () => {
+      stopped = true;
+      clearInterval(timer);
+    };
+  }, [shareToken, editor, readOnly, userName, role]);
 
   const startComment = useCallback(() => {
     if (!editor) return;
@@ -197,6 +265,15 @@ export default function ReviewEditor({
             {saveLabel}
           </span>
           <span className="hidden truncate text-sm text-[#9b9b9b] md:block">{title ?? "Untitled draft"}</span>
+          {others.length > 0 && (
+            <span
+              className="flex items-center gap-1.5 rounded-full bg-[#fff0e8] px-2.5 py-1 text-xs font-medium text-[#d4551a]"
+              title={`Also in this draft: ${others.map((o) => o.name).join(", ")}`}
+            >
+              <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6719]" />
+              {others.length === 1 ? others[0].name : `${others.length} others`} here
+            </span>
+          )}
 
           <div className="ml-auto flex items-center gap-2">
             {!readOnly && (
@@ -254,8 +331,18 @@ export default function ReviewEditor({
         )}
       </header>
 
+      {/* One-editor-at-a-time lock */}
+      {lockedBy && (
+        <div className="border-b border-[#fde68a] bg-[#fffbeb]">
+          <p className="mx-auto max-w-[680px] px-4 py-2.5 text-[13px] leading-snug text-[#92400e]">
+            🔒 <strong>{lockedBy}</strong> is editing right now. This session allows one editor at a
+            time, so you can read along until they pause. The page updates automatically.
+          </p>
+        </div>
+      )}
+
       {/* Guest hint */}
-      {role === "guest" && !readOnly && (
+      {role === "guest" && !readOnly && !lockedBy && (
         <div className="border-b border-[#ffe1d1] bg-[#fff7f2]">
           <p className="mx-auto max-w-[680px] px-4 py-2.5 text-[13px] leading-snug text-[#8a4a22]">
             You&apos;re suggesting as <strong>{userName}</strong>. Your edits appear as tracked changes for the
