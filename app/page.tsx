@@ -79,7 +79,7 @@ export default function Home() {
       <header className="border-b border-[#e6e6e6] bg-white">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
           <Logo />
-          {conn && (
+          {conn ? (
             <button
               onClick={() => {
                 clearConnection();
@@ -87,13 +87,42 @@ export default function Home() {
               }}
               className="text-sm text-[#6b6b6b] hover:text-[#1a1a1a]"
             >
-              {conn.subdomain}.substack.com · Disconnect
+              <span className="hidden sm:inline">{conn.subdomain}.substack.com · </span>Disconnect
+            </button>
+          ) : (
+            <button
+              onClick={() => {
+                const el = document.getElementById("connect");
+                el?.scrollIntoView({ behavior: "smooth", block: "start" });
+                // Environments with smooth scrolling disabled silently ignore
+                // the call above; jump instantly if we didn't move.
+                setTimeout(() => {
+                  if (el && el.getBoundingClientRect().top > window.innerHeight) {
+                    el.scrollIntoView({ behavior: "instant", block: "start" });
+                  }
+                }, 500);
+              }}
+              className="btn-orange px-4 py-2 text-sm"
+            >
+              Connect
             </button>
           )}
         </div>
       </header>
 
       {conn ? <Workspace conn={conn} /> : <Landing onConnected={setConn} />}
+
+      <footer className="border-t border-[#efefef] py-6 text-center text-sm text-[#9b9b9b]">
+        made with 🧡 by a{" "}
+        <a
+          href="https://sahiti.dev"
+          target="_blank"
+          rel="noopener noreferrer"
+          className="font-medium text-[#6b6b6b] underline decoration-[#ff6719] underline-offset-4 hover:text-[#1a1a1a]"
+        >
+          storyteller
+        </a>
+      </footer>
     </div>
   );
 }
@@ -132,7 +161,7 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
     <main className="mx-auto w-full max-w-3xl flex-1 px-4">
       <section className="py-16 text-center">
         <h1
-          className="mx-auto max-w-xl text-[44px] font-bold leading-[1.1] tracking-tight"
+          className="mx-auto max-w-xl text-[32px] font-bold leading-[1.1] tracking-tight sm:text-[44px]"
           style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
         >
           Get your Substack draft proofread.
@@ -147,7 +176,7 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
 
       <Features />
 
-      <section className="mx-auto max-w-md pb-20">
+      <section id="connect" className="mx-auto max-w-md scroll-mt-20 pb-20">
         <form onSubmit={connect} className="rounded-2xl border border-[#e6e6e6] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
           <p className="font-semibold">Connect your Substack</p>
           <div className="mt-3 flex items-center gap-1.5">
@@ -273,7 +302,7 @@ function Workspace({ conn }: { conn: Connection }) {
   const sessionForDraft = (draftId: number) => sessions.find((s) => s.draftId === draftId);
 
   const DraftActions = ({ d, s }: { d: DraftRow; s: MySession | undefined }) => (
-    <div className="flex shrink-0 items-center gap-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-2">
       {s ? (
         <>
           <a href={`/review/${s.id}#${s.ownerToken}`} className="btn-orange px-4 py-2 text-sm">
@@ -365,7 +394,9 @@ function Workspace({ conn }: { conn: Connection }) {
                         (s
                           ? "border-[#ffb48a] bg-[#fffaf7] shadow-[0_1px_6px_rgba(255,103,25,0.08)]"
                           : "border-[#e6e6e6] hover:border-[#d8d8d8]") +
-                        (view === "tiles" ? " flex flex-col gap-3" : " flex items-center justify-between gap-3")
+                        (view === "tiles"
+                          ? " flex flex-col gap-3"
+                          : " flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between")
                       }
                     >
                       <div className="min-w-0 flex-1">

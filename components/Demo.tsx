@@ -83,14 +83,14 @@ export default function Demo() {
             <p className="demo-para">
               Most advice about mornings tells you to{" "}
               <span className="demo-del">squeeze every minute for output</span>
-              <span className="demo-ins">protect the first hour from everyone</span>. The writers I
+              <span className="demo-ins">guard the first hour fiercely</span>. The writers I
               envy do the opposite.<sup className="demo-fn">1</sup>
             </p>
 
             <div className="demo-comment">
               <div className="demo-comment-head">
-                <span className="demo-avatar">M</span>
-                <strong>Maya</strong>
+                <span className="demo-avatar">S</span>
+                <strong>Sahiti</strong>
               </div>
               <p>Strong opener. Worth citing the sleep study here?</p>
             </div>

@@ -238,7 +238,7 @@ export default function ReviewEditor({
     <div className="flex min-h-screen flex-col">
       {/* Top bar — Substack editor layout: back + Saved left, primary action right */}
       <header className="sticky top-0 z-20 border-b border-[#e6e6e6] bg-white/95 backdrop-blur">
-        <div className="flex h-14 items-center gap-3 px-4">
+        <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
           {backHref ? (
             <a
               href={backHref}

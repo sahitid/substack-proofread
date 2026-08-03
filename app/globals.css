@@ -17,6 +17,8 @@
   --font-serif-post: var(--font-serif);
 }
 
+html { scroll-behavior: smooth; }
+
 body {
   background: var(--background);
   color: var(--foreground);
@@ -299,7 +301,7 @@ body {
   vertical-align: bottom;
   overflow: hidden;
   white-space: nowrap;
-  max-width: 30ch;
+  max-width: 32ch;
   border-radius: 2px;
   text-decoration-line: line-through;
   text-decoration-color: transparent;
@@ -389,11 +391,11 @@ body {
    58-78% author accepts · 78-92% pushed · 92-100% silent reset */
 @keyframes demo-del {
   0%, 8% {
-    max-width: 30ch; opacity: 1;
+    max-width: 32ch; opacity: 1;
     background: transparent; color: #1a1a1a; text-decoration-color: transparent;
   }
   14%, 58% {
-    max-width: 30ch; opacity: 1;
+    max-width: 32ch; opacity: 1;
     background: rgba(220, 68, 51, 0.12); color: #b3372c; text-decoration-color: rgba(220, 68, 51, 0.75);
   }
   70%, 92% {
@@ -401,19 +403,19 @@ body {
     background: rgba(220, 68, 51, 0.12); color: #b3372c; text-decoration-color: rgba(220, 68, 51, 0.75);
   }
   96% {
-    max-width: 30ch; opacity: 0;
+    max-width: 32ch; opacity: 0;
     background: transparent; color: #1a1a1a; text-decoration-color: transparent;
   }
   100% {
-    max-width: 30ch; opacity: 1;
+    max-width: 32ch; opacity: 1;
     background: transparent; color: #1a1a1a; text-decoration-color: transparent;
   }
 }
 
 @keyframes demo-ins {
   0%, 10% { max-width: 0; opacity: 0; color: #0e7a3c; background: rgba(22, 163, 74, 0.14); text-decoration-color: rgba(22, 163, 74, 0.6); }
-  24%, 58% { max-width: 30ch; opacity: 1; color: #0e7a3c; background: rgba(22, 163, 74, 0.14); text-decoration-color: rgba(22, 163, 74, 0.6); }
-  70%, 92% { max-width: 30ch; opacity: 1; color: #1a1a1a; background: transparent; text-decoration-color: transparent; }
+  24%, 58% { max-width: 32ch; opacity: 1; color: #0e7a3c; background: rgba(22, 163, 74, 0.14); text-decoration-color: rgba(22, 163, 74, 0.6); }
+  70%, 92% { max-width: 32ch; opacity: 1; color: #1a1a1a; background: transparent; text-decoration-color: transparent; }
   96%, 100% { max-width: 0; opacity: 0; color: #0e7a3c; background: rgba(22, 163, 74, 0.14); text-decoration-color: rgba(22, 163, 74, 0.6); }
 }
 
@@ -447,7 +449,7 @@ body {
     text-decoration-color: rgba(220, 68, 51, 0.75);
   }
   .demo-ins {
-    max-width: 30ch;
+    max-width: 32ch;
     opacity: 1;
     color: #0e7a3c;
     background: rgba(22, 163, 74, 0.14);

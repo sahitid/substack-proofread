@@ -44,7 +44,7 @@ export default function Features() {
         {/* 2 ── Comments & replies */}
         <Card title="Comments with replies" blurb="Discuss any sentence in threads, then resolve the whole conversation when it's settled.">
           <div className="f-comment">
-            <p><strong className="f-name">Maya</strong> Is this stat up to date?</p>
+            <p><strong className="f-name">Sahiti</strong> Is this stat up to date?</p>
             <div className="f-reply">
               <p><strong className="f-name">You</strong> Fixed, it&apos;s from the 2025 report.</p>
             </div>
@@ -55,7 +55,7 @@ export default function Features() {
         {/* 3 ── Presence */}
         <Card title="See who's reading" blurb="Live presence shows who's in the draft, and idle editors pull in everyone's changes automatically.">
           <div className="f-presence">
-            <span className="f-chip f-chip-1"><span className="f-dot" /> Maya here</span>
+            <span className="f-chip f-chip-1"><span className="f-dot" /> Sahiti here</span>
             <span className="f-chip f-chip-2"><span className="f-dot" /> Sam here</span>
           </div>
           <p className="f-serif f-typing">
@@ -67,7 +67,7 @@ export default function Features() {
         <Card title="Version history" blurb="Snapshots at every milestone. Restore any version; the current state is saved first, so nothing is ever lost.">
           <ul className="f-versions">
             <li className="f-v f-v-1"><span>Pushed to Substack</span><em>2m ago</em></li>
-            <li className="f-v f-v-2"><span>Autosave (Maya)</span><em>18m ago</em></li>
+            <li className="f-v f-v-2"><span>Autosave (Sahiti)</span><em>18m ago</em></li>
             <li className="f-v f-v-3">
               <span>Original from Substack</span>
               <span className="f-restore">Restore</span>
@@ -82,7 +82,7 @@ export default function Features() {
             <span className="f-switch"><span className="f-knob" /></span>
             <span className="f-mode-label f-mode-b">One at a time</span>
           </div>
-          <p className="f-lock">🔒 Maya is editing. You can read along.</p>
+          <p className="f-lock">🔒 Sahiti is editing. You can read along.</p>
         </Card>
 
         {/* 6 ── Lossless round trip */}
