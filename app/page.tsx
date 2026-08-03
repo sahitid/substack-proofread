@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Demo from "@/components/Demo";
 import Logo from "@/components/Logo";
 import {
   clearConnection,
@@ -95,26 +96,12 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
           Get your Substack draft proofread.
         </h1>
         <p className="mx-auto mt-4 max-w-md text-lg text-[#454545]">
-          Share a link. Friends suggest edits and leave comments — Google-Docs style. Pull it all back into
-          Substack with footnotes, headers, and images intact.
+          Share a link. Friends suggest edits and leave comments, just like Google Docs. Pull it all back
+          into Substack with footnotes, headers, and images intact.
         </p>
       </section>
 
-      <section className="mx-auto grid max-w-2xl gap-4 pb-12 text-sm sm:grid-cols-3">
-        {[
-          ["1", "Connect", "Point us at your publication and paste your Substack session cookie — it stays in your browser."],
-          ["2", "Share", "Pick a draft, get a secret link. Friends suggest edits and comment, no account needed."],
-          ["3", "Pull back", "Accept or reject each suggestion, then push the result into the same Substack draft."],
-        ].map(([n, t, d]) => (
-          <div key={n} className="rounded-xl border border-[#e6e6e6] p-4">
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ff6719] text-xs font-bold text-white">
-              {n}
-            </span>
-            <p className="mt-2 font-semibold">{t}</p>
-            <p className="mt-1 text-[#6b6b6b]">{d}</p>
-          </div>
-        ))}
-      </section>
+      <Demo />
 
       <section className="mx-auto max-w-md pb-20">
         <form onSubmit={connect} className="rounded-2xl border border-[#e6e6e6] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
@@ -149,14 +136,14 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
               <li>DevTools (⌘⌥I) → <strong>Application</strong> → <strong>Cookies</strong> → https://substack.com.</li>
               <li>
                 Copy the <strong>Value</strong> of the <code>substack.sid</code> row (called{" "}
-                <code>connect.sid</code> on older accounts) — it starts with <code>s%3A</code>.
+                <code>connect.sid</code> on older accounts). It starts with <code>s%3A</code>.
               </li>
             </ol>
           </details>
           <p className="mt-3 border-t border-[#f0f0f0] pt-3 text-xs leading-relaxed text-[#9b9b9b]">
             🔒 Your cookie is saved only in this browser and sent per-request to fetch or update your drafts.
-            Our servers never store it. Uses Substack&apos;s unofficial API — works today, could break if Substack
-            changes things.
+            Our servers never store it. This uses Substack&apos;s unofficial API, which works today but could
+            break if Substack changes things.
           </p>
         </form>
       </section>

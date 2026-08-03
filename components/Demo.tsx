@@ -1,0 +1,128 @@
+/**
+ * Looping, CSS-only walkthrough of the review flow: a friend suggests an
+ * edit and leaves a comment, the author accepts, the draft goes back to
+ * Substack. Animation lives in globals.css (.demo-*) so it stays server
+ * rendered, needs no JS, and respects prefers-reduced-motion.
+ */
+
+function StepIcon({ kind }: { kind: "connect" | "share" | "pull" }) {
+  const common = {
+    width: 26,
+    height: 26,
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "#FF6719",
+    strokeWidth: 1.9,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  if (kind === "connect") {
+    return (
+      <svg {...common}>
+        <path d="M10 13a5 5 0 0 0 7.54.54l2-2a5 5 0 0 0-7.07-7.07l-1.2 1.19" />
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-2 2a5 5 0 0 0 7.07 7.07l1.19-1.19" />
+      </svg>
+    );
+  }
+  if (kind === "share") {
+    return (
+      <svg {...common}>
+        <circle cx="18" cy="5" r="3" />
+        <circle cx="6" cy="12" r="3" />
+        <circle cx="18" cy="19" r="3" />
+        <path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v5h5" />
+    </svg>
+  );
+}
+
+const STEPS = [
+  {
+    kind: "connect" as const,
+    title: "Connect",
+    body: "Point us at your publication and paste your Substack session cookie. It stays in your browser.",
+  },
+  {
+    kind: "share" as const,
+    title: "Share",
+    body: "Pick a draft, get a secret link. Friends suggest edits and comment, no account needed.",
+  },
+  {
+    kind: "pull" as const,
+    title: "Pull back",
+    body: "Accept or reject each suggestion, then push the result into the same Substack draft.",
+  },
+];
+
+export default function Demo() {
+  return (
+    <section className="pb-14">
+      <div className="demo mx-auto max-w-2xl">
+        <div className="demo-card">
+          {/* Window chrome, mirroring the real editor's top bar */}
+          <div className="demo-chrome">
+            <span className="demo-chip">
+              <span className="demo-chip-dot" />
+              Saved
+            </span>
+            <span className="demo-chrome-title">The Case for Slow Mornings</span>
+            <span className="demo-btn-wrap">
+              <span className="demo-push">Push to Substack</span>
+              <span className="demo-done">✓ Pushed</span>
+            </span>
+          </div>
+
+          <div className="demo-body">
+            <p className="demo-para">
+              Most advice about mornings tells you to{" "}
+              <span className="demo-del">squeeze every minute for output</span>
+              <span className="demo-ins">protect the first hour from everyone</span>. The writers I
+              envy do the opposite.<sup className="demo-fn">1</sup>
+            </p>
+
+            <div className="demo-comment">
+              <div className="demo-comment-head">
+                <span className="demo-avatar">M</span>
+                <strong>Maya</strong>
+              </div>
+              <p>Strong opener. Worth citing the sleep study here?</p>
+            </div>
+
+            <div className="demo-footnote">
+              <span className="demo-fn-num">1</span> Footnotes, headers, and images all survive the
+              round trip.
+            </div>
+          </div>
+        </div>
+
+        <p className="demo-caption">
+          <span className="demo-legend demo-legend-ins" /> suggested insertion
+          <span className="demo-legend demo-legend-del" /> suggested deletion
+          <span className="demo-legend demo-legend-com" /> comment
+        </p>
+      </div>
+
+      <div className="mx-auto mt-12 grid max-w-2xl gap-4 text-sm sm:grid-cols-3">
+        {STEPS.map((s, i) => (
+          <div key={s.title} className="rounded-xl border border-[#e6e6e6] p-4">
+            <div className="flex items-center gap-2">
+              <StepIcon kind={s.kind} />
+              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ff6719] text-xs font-bold text-white">
+                {i + 1}
+              </span>
+            </div>
+            <p className="mt-2 font-semibold">{s.title}</p>
+            <p className="mt-1 text-[#6b6b6b]">{s.body}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}

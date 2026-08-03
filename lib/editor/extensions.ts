@@ -85,7 +85,7 @@ export const Paywall = Node.create({
     return { raw: { default: {} } };
   },
   renderHTML() {
-    return ["div", { class: "paywall-divider", contenteditable: "false" }, "— paywall: content below is subscriber-only —"];
+    return ["div", { class: "paywall-divider", contenteditable: "false" }, "paywall: content below is subscriber-only"];
   },
 });
 
@@ -103,7 +103,7 @@ export const UnknownBlock = Node.create({
     return [
       "div",
       { class: "unknown-block", contenteditable: "false" },
-      `⟦ ${original?.type ?? "embedded"} block — preserved, not editable here ⟧`,
+      `⟦ ${original?.type ?? "embedded"} block: preserved, not editable here ⟧`,
     ];
   },
 });

@@ -73,7 +73,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
     const conn = getConnection();
     if (!conn) {
       setPushState("error");
-      setPushError("Connect your Substack on the home page first — pushing needs your session cookie.");
+      setPushError("Connect your Substack on the home page first. Pushing needs your session cookie.");
       return;
     }
     setPushState("pushing");

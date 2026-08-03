@@ -192,3 +192,267 @@ body {
   color: #9b9b9b;
   font-size: 0.85em;
 }
+
+/* ── Landing page demo (CSS-only looping walkthrough) ────────── */
+
+.demo {
+  --demo-cycle: 13s;
+}
+
+.demo-card {
+  border: 1px solid var(--hairline);
+  border-radius: 14px;
+  overflow: hidden;
+  background: #fff;
+  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+}
+
+.demo-chrome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 14px;
+  border-bottom: 1px solid #f0f0f0;
+  background: #fcfcfc;
+}
+.demo-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  border: 1px solid var(--hairline);
+  border-radius: 9999px;
+  padding: 3px 10px;
+  font-size: 11px;
+  font-weight: 500;
+  color: var(--ink-muted);
+  background: #fff;
+}
+.demo-chip-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: #22c55e;
+}
+.demo-chrome-title {
+  font-size: 12px;
+  color: #9b9b9b;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.demo-btn-wrap {
+  position: relative;
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  justify-content: flex-end;
+  min-width: 128px;
+  height: 28px;
+}
+.demo-push,
+.demo-done {
+  position: absolute;
+  right: 0;
+  white-space: nowrap;
+  border-radius: 8px;
+  padding: 5px 11px;
+  font-size: 12px;
+  font-weight: 600;
+}
+.demo-push {
+  background: var(--substack-orange);
+  color: #fff;
+  animation: demo-push var(--demo-cycle) infinite;
+}
+.demo-done {
+  color: #15803d;
+  background: rgba(22, 163, 74, 0.12);
+  opacity: 0;
+  animation: demo-done var(--demo-cycle) infinite;
+}
+
+.demo-body {
+  position: relative;
+  padding: 22px 22px 18px;
+}
+.demo-para {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 1.02rem;
+  line-height: 1.75;
+  color: #1a1a1a;
+  margin: 0;
+  max-width: 34rem;
+}
+.demo-fn {
+  color: var(--substack-orange);
+  font-weight: 600;
+  font-size: 0.68em;
+  vertical-align: super;
+}
+
+/* The two halves of the tracked edit. Both are inline-block so their width
+   can animate; text-decoration colour is animated instead of the shorthand
+   so the strike can fade in and out. */
+.demo-del,
+.demo-ins {
+  display: inline-block;
+  vertical-align: bottom;
+  overflow: hidden;
+  white-space: nowrap;
+  max-width: 30ch;
+  border-radius: 2px;
+  text-decoration-line: line-through;
+  text-decoration-color: transparent;
+  text-underline-offset: 3px;
+}
+.demo-del {
+  animation: demo-del var(--demo-cycle) infinite;
+}
+.demo-ins {
+  max-width: 0;
+  opacity: 0;
+  text-decoration-line: underline;
+  animation: demo-ins var(--demo-cycle) infinite;
+}
+
+.demo-comment {
+  margin-top: 16px;
+  max-width: 19rem;
+  border: 1px solid var(--hairline);
+  border-radius: 12px;
+  padding: 10px 12px;
+  background: #fff;
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.06);
+  font-size: 13px;
+  opacity: 0;
+  animation: demo-comment var(--demo-cycle) infinite;
+}
+.demo-comment p {
+  margin: 4px 0 0;
+  color: #454545;
+  line-height: 1.45;
+}
+.demo-comment-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.demo-avatar {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border-radius: 9999px;
+  background: var(--substack-orange);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.demo-footnote {
+  margin-top: 18px;
+  padding-top: 10px;
+  border-top: 1px solid #f0f0f0;
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 0.8rem;
+  color: var(--ink-muted);
+}
+.demo-fn-num {
+  color: var(--substack-orange);
+  font-weight: 700;
+  margin-right: 4px;
+}
+
+.demo-caption {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  justify-content: center;
+  margin-top: 12px;
+  font-size: 12px;
+  color: #9b9b9b;
+}
+.demo-legend {
+  display: inline-block;
+  width: 12px;
+  height: 12px;
+  border-radius: 3px;
+  margin-left: 10px;
+}
+.demo-legend-ins { background: rgba(22, 163, 74, 0.35); }
+.demo-legend-del { background: rgba(220, 68, 51, 0.3); }
+.demo-legend-com { background: rgba(255, 103, 25, 0.35); }
+
+/* Timeline: 0-12% clean draft · 12-58% suggestion + comment ·
+   58-78% author accepts · 78-92% pushed · 92-100% silent reset */
+@keyframes demo-del {
+  0%, 8% {
+    max-width: 30ch; opacity: 1;
+    background: transparent; color: #1a1a1a; text-decoration-color: transparent;
+  }
+  14%, 58% {
+    max-width: 30ch; opacity: 1;
+    background: rgba(220, 68, 51, 0.12); color: #b3372c; text-decoration-color: rgba(220, 68, 51, 0.75);
+  }
+  70%, 92% {
+    max-width: 0; opacity: 0;
+    background: rgba(220, 68, 51, 0.12); color: #b3372c; text-decoration-color: rgba(220, 68, 51, 0.75);
+  }
+  96% {
+    max-width: 30ch; opacity: 0;
+    background: transparent; color: #1a1a1a; text-decoration-color: transparent;
+  }
+  100% {
+    max-width: 30ch; opacity: 1;
+    background: transparent; color: #1a1a1a; text-decoration-color: transparent;
+  }
+}
+
+@keyframes demo-ins {
+  0%, 10% { max-width: 0; opacity: 0; color: #0e7a3c; background: rgba(22, 163, 74, 0.14); text-decoration-color: rgba(22, 163, 74, 0.6); }
+  24%, 58% { max-width: 30ch; opacity: 1; color: #0e7a3c; background: rgba(22, 163, 74, 0.14); text-decoration-color: rgba(22, 163, 74, 0.6); }
+  70%, 92% { max-width: 30ch; opacity: 1; color: #1a1a1a; background: transparent; text-decoration-color: transparent; }
+  96%, 100% { max-width: 0; opacity: 0; color: #0e7a3c; background: rgba(22, 163, 74, 0.14); text-decoration-color: rgba(22, 163, 74, 0.6); }
+}
+
+@keyframes demo-comment {
+  0%, 26% { opacity: 0; transform: translateX(14px); }
+  34%, 60% { opacity: 1; transform: translateX(0); }
+  70%, 100% { opacity: 0; transform: translateX(14px); }
+}
+
+@keyframes demo-push {
+  0%, 72% { opacity: 1; transform: scale(1); }
+  75% { opacity: 1; transform: scale(0.95); }
+  78%, 93% { opacity: 0; transform: scale(1); }
+  96%, 100% { opacity: 1; transform: scale(1); }
+}
+
+@keyframes demo-done {
+  0%, 78% { opacity: 0; transform: translateY(4px); }
+  84%, 93% { opacity: 1; transform: translateY(0); }
+  96%, 100% { opacity: 0; transform: translateY(4px); }
+}
+
+/* Static, fully informative frame for anyone who prefers less motion. */
+@media (prefers-reduced-motion: reduce) {
+  .demo-del, .demo-ins, .demo-comment, .demo-push, .demo-done {
+    animation: none;
+  }
+  .demo-del {
+    background: rgba(220, 68, 51, 0.12);
+    color: #b3372c;
+    text-decoration-color: rgba(220, 68, 51, 0.75);
+  }
+  .demo-ins {
+    max-width: 30ch;
+    opacity: 1;
+    color: #0e7a3c;
+    background: rgba(22, 163, 74, 0.14);
+    text-decoration-color: rgba(22, 163, 74, 0.6);
+  }
+  .demo-comment { opacity: 1; transform: none; }
+  .demo-done { display: none; }
+}

@@ -59,7 +59,7 @@ async function request<T>(cfg: SubstackConfig, path: string, init?: RequestInit)
   });
   if (res.status === 401 || res.status === 403) {
     throw new SubstackError(
-      "Substack rejected the session cookie — it's wrong or expired. Copy a fresh substack.sid value and reconnect.",
+      "Substack rejected the session cookie. It is wrong or expired, so copy a fresh substack.sid value and reconnect.",
       res.status,
     );
   }

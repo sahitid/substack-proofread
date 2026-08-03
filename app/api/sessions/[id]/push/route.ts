@@ -67,7 +67,7 @@ export async function POST(req: Request, { params }: Params) {
     if (hasUnresolvedSuggestions(editorDoc)) {
       if (!body.force) {
         return Response.json(
-          { error: "unresolved suggestions remain — accept/reject them, or push with force to accept all" },
+          { error: "unresolved suggestions remain. Accept or reject them, or push again with force to accept all." },
           { status: 409 },
         );
       }

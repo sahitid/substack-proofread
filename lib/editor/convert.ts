@@ -196,7 +196,7 @@ function nodeFromEditor(node: PMNode): PMNode | null {
 
   if (node.type === "text") {
     if (node.marks?.some((m) => m.type === "deletion")) {
-      throw new Error("unresolved deletion suggestion in document — accept or reject all suggestions before pushing");
+      throw new Error("unresolved deletion suggestion in document. Accept or reject all suggestions before pushing.");
     }
     const marks = node.marks?.map(markFromEditor).filter((m): m is PMMark => m !== null);
     return stripUndefined({

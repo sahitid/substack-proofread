@@ -40,7 +40,7 @@ export async function rateLimit(req: Request, bucket: string, limit: number, win
   const ip = (req.headers.get("x-forwarded-for") ?? "unknown").split(",")[0].trim();
   const count = await storage().bumpCounter(`${bucket}:${ip}`, windowSeconds);
   if (count > limit) {
-    return Response.json({ error: "too many requests — slow down and try again shortly" }, { status: 429 });
+    return Response.json({ error: "too many requests. Slow down and try again shortly." }, { status: 429 });
   }
   return null;
 }

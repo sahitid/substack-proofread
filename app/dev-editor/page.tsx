@@ -48,7 +48,7 @@ const FIXTURE_EDITOR_DOC: PMNode = {
     {
       type: "footnote",
       attrs: { raw: { number: 1 } },
-      content: [{ type: "paragraph", content: [{ type: "text", text: "the footnote text — edit me too" }] }],
+      content: [{ type: "paragraph", content: [{ type: "text", text: "the footnote text, edit me too" }] }],
     },
   ],
 };

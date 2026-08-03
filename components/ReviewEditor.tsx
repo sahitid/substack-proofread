@@ -240,8 +240,8 @@ export default function ReviewEditor({
       {role === "guest" && !readOnly && (
         <div className="border-b border-[#ffe1d1] bg-[#fff7f2]">
           <p className="mx-auto max-w-[680px] px-4 py-2.5 text-[13px] leading-snug text-[#8a4a22]">
-            You&apos;re suggesting as <strong>{userName}</strong> — edits appear as tracked changes for the author to
-            accept or reject. Select text and hit 💬 to comment. Everything saves automatically.
+            You&apos;re suggesting as <strong>{userName}</strong>. Your edits appear as tracked changes for the
+            author to accept or reject. Select text and hit 💬 to comment. Everything saves automatically.
           </p>
         </div>
       )}
