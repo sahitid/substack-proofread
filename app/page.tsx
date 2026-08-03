@@ -345,6 +345,10 @@ function Workspace({ conn }: { conn: Connection }) {
                   <summary className="cursor-pointer text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
                     Published ({published.length})
                   </summary>
+                  <p className="mt-2 text-xs text-[#b5b5b5]">
+                    Already live. Proofreading only works on unpublished drafts, so edits can never touch a published
+                    post by accident.
+                  </p>
                   <ul className="mt-2 divide-y divide-[#efefef]">
                     {published.map((d) => (
                       <li key={d.id} className="py-4 opacity-80">
@@ -358,10 +362,6 @@ function Workspace({ conn }: { conn: Connection }) {
                           <DraftBadges d={d} />
                         </div>
                         <DraftMeta d={d} />
-                        <p className="mt-1 text-xs text-[#b5b5b5]">
-                          Already live. Proofreading here only works on unpublished drafts, so edits can never touch a
-                          published post by accident.
-                        </p>
                       </li>
                     ))}
                   </ul>
