@@ -70,8 +70,33 @@ async function request<T>(cfg: SubstackConfig, path: string, init?: RequestInit)
   return res.json() as Promise<T>;
 }
 
+/**
+ * Substack has returned drafts both as a bare array and wrapped in an object
+ * (`{posts: [...]}`, `{drafts: [...]}`, …) depending on account/API version,
+ * so unwrap defensively rather than assuming a shape.
+ */
+function asDraftArray(payload: unknown): DraftSummary[] {
+  if (Array.isArray(payload)) return payload as DraftSummary[];
+  if (payload && typeof payload === "object") {
+    for (const key of ["posts", "drafts", "results", "items", "data"]) {
+      const value = (payload as Record<string, unknown>)[key];
+      if (Array.isArray(value)) return value as DraftSummary[];
+    }
+    // Last resort: any array-valued property whose entries look like drafts.
+    for (const value of Object.values(payload as Record<string, unknown>)) {
+      if (Array.isArray(value) && value.every((v) => v && typeof v === "object" && "id" in v)) {
+        return value as DraftSummary[];
+      }
+    }
+  }
+  throw new SubstackError(
+    `Unexpected drafts response from Substack (got ${payload === null ? "null" : typeof payload}). The API shape may have changed.`,
+    502,
+  );
+}
+
 export async function listDrafts(cfg: SubstackConfig, limit = 25): Promise<DraftSummary[]> {
-  return request<DraftSummary[]>(cfg, `/drafts?limit=${limit}`);
+  return asDraftArray(await request<unknown>(cfg, `/drafts?limit=${limit}`));
 }
 
 export async function getDraft(cfg: SubstackConfig, id: number): Promise<Draft> {

@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import Logo from "@/components/Logo";
 import ReviewEditor, { type CommentRow } from "@/components/ReviewEditor";
 import type { PMNode } from "@/lib/editor/convert";
 
@@ -33,9 +34,7 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
   if (error) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-        <span className="wordmark text-3xl">
-          Proofread<span className="dot">.</span>
-        </span>
+        <Logo size={34} textClassName="text-3xl" />
         <h1 className="mt-6 text-xl font-bold">Link not found</h1>
         <p className="mt-2 max-w-sm text-[#6b6b6b]">
           This proofread link is invalid or has been reset. Ask the author for a fresh one.
@@ -52,10 +51,8 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
   if (!confirmedName) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center px-4">
-        <div className="w-full max-w-md text-center">
-          <span className="wordmark text-3xl">
-            Proofread<span className="dot">.</span>
-          </span>
+        <div className="flex w-full max-w-md flex-col items-center text-center">
+          <Logo size={34} textClassName="text-3xl" />
           <h1 className="mt-8 text-2xl font-bold" style={{ fontFamily: "var(--font-serif), Georgia, serif" }}>
             You&apos;ve been asked to proofread
           </h1>

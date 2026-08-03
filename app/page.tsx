@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Logo from "@/components/Logo";
 import {
   clearConnection,
   forgetSession,
@@ -34,9 +35,7 @@ export default function Home() {
     <div className="flex min-h-screen flex-col">
       <header className="border-b border-[#e6e6e6] bg-white">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
-          <span className="wordmark text-2xl">
-            Proofread<span className="dot">.</span>
-          </span>
+          <Logo />
           {conn && (
             <button
               onClick={() => {
@@ -185,7 +184,7 @@ function Workspace({ conn }: { conn: Connection }) {
         if (!r.ok) throw new Error((await r.json()).error ?? r.statusText);
         return r.json();
       })
-      .then((d) => setDrafts(d.drafts))
+      .then((d) => setDrafts(Array.isArray(d.drafts) ? d.drafts : []))
       .catch((e) => setError(String(e instanceof Error ? e.message : e)));
   }, [conn]);
 

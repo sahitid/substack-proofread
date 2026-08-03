@@ -1,6 +1,7 @@
 "use client";
 
 import { use, useEffect, useState } from "react";
+import Logo from "@/components/Logo";
 import ReviewEditor, { type CommentRow } from "@/components/ReviewEditor";
 import { getConnection, getOwnerToken } from "@/lib/client/connection";
 import type { PMNode } from "@/lib/editor/convert";
@@ -49,9 +50,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
   if (error) {
     return (
       <main className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
-        <span className="wordmark text-3xl">
-          Proofread<span className="dot">.</span>
-        </span>
+        <Logo size={34} textClassName="text-3xl" />
         <p className="mt-6 max-w-md text-[#454545]">{error}</p>
         <a href="/" className="btn-orange mt-6 px-5 py-2 text-sm">Go home</a>
       </main>

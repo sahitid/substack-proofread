@@ -2,6 +2,7 @@
 
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Logo from "@/components/Logo";
 import Toolbar from "@/components/Toolbar";
 import { editorExtensions } from "@/lib/editor/extensions";
 import type { PMNode } from "@/lib/editor/convert";
@@ -161,9 +162,7 @@ export default function ReviewEditor({
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
             </a>
           ) : (
-            <span className="wordmark text-xl">
-              Proofread<span className="dot">.</span>
-            </span>
+            <Logo size={24} textClassName="text-xl" href="/" />
           )}
           <span
             className={
