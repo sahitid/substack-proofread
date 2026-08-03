@@ -38,6 +38,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
   const [copied, setCopied] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [versions, setVersions] = useState<VersionRow[]>([]);
+  const [historyError, setHistoryError] = useState<string | null>(null);
   const [editMode, setEditMode] = useState<"open" | "single">("open");
 
   useEffect(() => {
@@ -126,9 +127,18 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
       setShowHistory(false);
       return;
     }
-    const r = await fetch(`/api/sessions/${id}/versions`, { headers: { "x-owner-token": ownerToken } });
-    if (r.ok) setVersions((await r.json()).versions);
+    setHistoryError(null);
     setShowHistory(true);
+    try {
+      const r = await fetch(`/api/sessions/${id}/versions`, { headers: { "x-owner-token": ownerToken } });
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error ?? r.statusText);
+      setVersions(body.versions ?? []);
+    } catch (e) {
+      // Surface the failure: an empty modal reads as "history is broken".
+      setHistoryError(String(e instanceof Error ? e.message : e));
+      setVersions([]);
+    }
   };
 
   const restoreVersion = async (v: VersionRow) => {
@@ -165,8 +175,12 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
                 ✕
               </button>
             </div>
-            {versions.length === 0 ? (
-              <p className="py-6 text-center text-sm text-[#9b9b9b]">No snapshots yet.</p>
+            {historyError ? (
+              <p className="rounded-lg bg-red-50 p-3 text-sm text-red-700">
+                Couldn&apos;t load history: {historyError}
+              </p>
+            ) : versions.length === 0 ? (
+              <p className="py-6 text-center text-sm text-[#9b9b9b]">Loading…</p>
             ) : (
               <ul className="max-h-96 divide-y divide-[#f0f0f0] overflow-y-auto">
                 {versions.map((v, i) => (
@@ -224,7 +238,12 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
         }}
         ownerActions={(editor) =>
           session.status === "pushed" || pushState === "done" ? (
-            <span className="flex items-center gap-1.5 text-sm font-medium text-green-700"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" /></svg>Pushed to Substack</span>
+            <>
+              <button onClick={() => void toggleHistory()} className="btn-ghost px-4 py-2 text-sm" title="Version history">
+                🕘 History
+              </button>
+              <span className="flex items-center gap-1.5 text-sm font-medium text-green-700"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" /></svg>Pushed to Substack</span>
+            </>
           ) : (
             <>
               <select

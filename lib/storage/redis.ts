@@ -1,3 +1,4 @@
+import { randomUUID } from "crypto";
 import { Redis } from "@upstash/redis";
 import type { CommentRow, PresenceRow, ProofreadStorage, SessionRow, VersionMeta } from "./types";
 import type { PMNode } from "@/lib/editor/convert";
@@ -147,15 +148,17 @@ export const redisStorage: ProofreadStorage = {
 
   async addVersion(sessionId, label, doc) {
     const meta: VersionMeta = {
-      id: crypto.randomUUID(),
+      id: randomUUID(),
       label,
       createdAt: new Date().toISOString(),
     };
+    // hset must land before expire: expiring a key that does not exist yet
+    // is a no-op, which would leave the metadata hash without a TTL.
     await Promise.all([
       redis().hset(`sp:vmeta:${sessionId}`, { [meta.id]: meta }),
       redis().set(`sp:vdoc:${sessionId}:${meta.id}`, doc, { ex: SESSION_TTL_SECONDS }),
-      redis().expire(`sp:vmeta:${sessionId}`, SESSION_TTL_SECONDS),
     ]);
+    await redis().expire(`sp:vmeta:${sessionId}`, SESSION_TTL_SECONDS);
     // Cap history at 15 snapshots; drop the oldest beyond that.
     const all = await this.listVersions(sessionId);
     const excess = all.slice(15);

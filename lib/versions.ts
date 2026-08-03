@@ -17,15 +17,17 @@ export async function maybeSnapshotOnSave(sessionId: string, doc: PMNode, author
       return;
     }
     await storage().addVersion(sessionId, `Autosave (${author})`, doc);
-  } catch {
-    // best-effort
+  } catch (e) {
+    // History is best-effort and must never break saving, but a silent
+    // failure here is what makes "history doesn't work" invisible.
+    console.error("snapshot(autosave) failed", e);
   }
 }
 
 export async function snapshot(sessionId: string, label: string, doc: PMNode): Promise<void> {
   try {
     await storage().addVersion(sessionId, label, doc);
-  } catch {
-    // best-effort
+  } catch (e) {
+    console.error(`snapshot("${label}") failed`, e);
   }
 }

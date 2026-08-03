@@ -3,7 +3,14 @@ import { storage } from "@/lib/storage";
 
 type Params = { params: Promise<{ id: string }> };
 
-/** Author: list version snapshots (metadata only, newest first). */
+/**
+ * Author: list version snapshots (metadata only, newest first).
+ *
+ * Every session keeps `originalDoc`, so the pristine pull is always
+ * restorable even when its snapshot was never written (sessions created
+ * before history shipped, or a snapshot write that failed). Synthesize
+ * that entry rather than showing an empty history.
+ */
 export async function GET(req: Request, { params }: Params) {
   try {
     const { id } = await params;
@@ -12,8 +19,14 @@ export async function GET(req: Request, { params }: Params) {
     const denied = requireOwner(req, session);
     if (denied) return denied;
 
-    return Response.json({ versions: await storage().listVersions(id) });
+    const versions = await storage().listVersions(id);
+    if (!versions.some((v) => v.label === "Original from Substack")) {
+      versions.push({ id: "original", label: "Original from Substack", createdAt: session.createdAt });
+    }
+
+    return Response.json({ versions });
   } catch (e) {
-    return Response.json({ error: String(e) }, { status: 500 });
+    console.error("list versions failed", e);
+    return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
 }
