@@ -352,7 +352,7 @@ function Workspace({ conn }: { conn: Connection }) {
   };
 
   const deleteSession = async (s: MySession) => {
-    if (!confirm("Delete this review session? The share link stops working and unsynced suggestions are lost.")) return;
+    if (!confirm("End this review session? The share link stops working and unsynced suggestions are lost.")) return;
     await fetch(`/api/sessions/${s.id}`, { method: "DELETE", headers: { "x-owner-token": s.ownerToken } });
     forgetSession(s.id);
     setSessions(getMySessions());
@@ -389,9 +389,9 @@ function Workspace({ conn }: { conn: Connection }) {
           <button
             onClick={() => void deleteSession(s)}
             className="btn-ghost px-3 py-2 text-sm !text-red-600 hover:!bg-red-50"
-            title="Delete this review session; the share link stops working"
+            title="End this review session; the share link stops working"
           >
-            Delete
+            End
           </button>
         </>
       ) : (
@@ -519,7 +519,7 @@ function Workspace({ conn }: { conn: Connection }) {
                           {copied === s.id ? "Copied!" : "Copy link"}
                         </button>
                         <button onClick={() => void deleteSession(s)} className="text-[#9b9b9b] hover:text-red-600">
-                          Delete
+                          End
                         </button>
                       </li>
                     ))}
