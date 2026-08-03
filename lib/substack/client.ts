@@ -46,10 +46,12 @@ function baseUrl(cfg: SubstackConfig) {
 }
 
 async function request<T>(cfg: SubstackConfig, path: string, init?: RequestInit): Promise<T> {
+  // Substack renamed its session cookie from connect.sid to substack.sid;
+  // send the value under both names so either server generation accepts it.
   const res = await fetch(`${baseUrl(cfg)}${path}`, {
     ...init,
     headers: {
-      Cookie: `connect.sid=${cfg.connectSid}`,
+      Cookie: `substack.sid=${cfg.connectSid}; connect.sid=${cfg.connectSid}`,
       "Content-Type": "application/json",
       ...init?.headers,
     },

@@ -133,7 +133,7 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
           <textarea
             value={cookie}
             onChange={(e) => setCookie(e.target.value)}
-            placeholder="connect.sid cookie value (starts with s%3A…)"
+            placeholder="substack.sid cookie value (starts with s%3A…)"
             required
             rows={2}
             className="mt-2 w-full rounded-lg border border-[#e6e6e6] p-3 font-mono text-xs outline-none focus:border-[#ff6719]"
@@ -148,7 +148,10 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               <li>Open <strong>substack.com</strong> while logged in.</li>
               <li>DevTools (⌘⌥I) → <strong>Application</strong> → <strong>Cookies</strong> → https://substack.com.</li>
-              <li>Copy the <strong>Value</strong> of the <code>connect.sid</code> row.</li>
+              <li>
+                Copy the <strong>Value</strong> of the <code>substack.sid</code> row (called{" "}
+                <code>connect.sid</code> on older accounts) — it starts with <code>s%3A</code>.
+              </li>
             </ol>
           </details>
           <p className="mt-3 border-t border-[#f0f0f0] pt-3 text-xs leading-relaxed text-[#9b9b9b]">

@@ -15,7 +15,8 @@ back via `PUT /api/v1/drafts/{id}`. A fidelity harness proves the round trip
 is lossless.
 
 - **Landing page** (`/`) — authors connect by pasting their publication
-  subdomain + `connect.sid` cookie. **The cookie is stored only in the
+  subdomain + `substack.sid` cookie (named `connect.sid` on older accounts;
+  the client sends the value under both names). **The cookie is stored only in the
   author's browser** (localStorage) and sent per-request to list, pull, or
   push drafts. The server never persists credentials.
 - **Guest page** (`/p/<shareToken>`) — no account; suggestion mode is locked
