@@ -60,7 +60,7 @@ export default function DevEditorPage() {
 
   return (
     <div>
-      <div className="fixed right-4 top-16 z-50">
+      <div className="fixed bottom-4 right-4 z-50">
         <button
           onClick={() => setRole(role === "guest" ? "owner" : "guest")}
           className="btn-ghost bg-white px-3 py-1.5 text-sm shadow-md"

@@ -1,3 +1,4 @@
+import { docTooLarge } from "@/lib/api-helpers";
 import { storage } from "@/lib/storage";
 
 /**
@@ -36,6 +37,7 @@ export async function PATCH(req: Request, { params }: Params) {
 
     const { doc } = (await req.json()) as { doc?: unknown };
     if (!doc) return Response.json({ error: "doc required" }, { status: 400 });
+    if (docTooLarge(doc)) return Response.json({ error: "document too large" }, { status: 413 });
 
     await storage().updateSessionDoc(session.id, doc as never);
     return Response.json({ ok: true });

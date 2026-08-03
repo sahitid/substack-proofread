@@ -2,6 +2,7 @@
 
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import Toolbar from "@/components/Toolbar";
 import { editorExtensions } from "@/lib/editor/extensions";
 import type { PMNode } from "@/lib/editor/convert";
 
@@ -25,8 +26,10 @@ type Props = {
   onSaveDoc: (doc: PMNode) => Promise<void>;
   onAddComment: (markId: string, body: string) => Promise<CommentRow | null>;
   onResolveComment: (commentId: string, resolved: boolean) => Promise<void>;
-  /** Owner-only strip rendered under the top bar (push button etc.). */
+  /** Primary action (push button etc.) rendered on the top-bar right, Substack "Continue" style. */
   ownerActions?: (editor: Editor) => React.ReactNode;
+  /** Where the top-left back chevron points; omitted = wordmark instead (guest view). */
+  backHref?: string;
 };
 
 export default function ReviewEditor({
@@ -40,6 +43,7 @@ export default function ReviewEditor({
   onAddComment,
   onResolveComment,
   ownerActions,
+  backHref,
 }: Props) {
   const [comments, setComments] = useState<CommentRow[]>(initialComments);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "dirty" | "error">("saved");
@@ -145,17 +149,26 @@ export default function ReviewEditor({
 
   return (
     <div className="flex min-h-screen flex-col">
-      {/* Top bar */}
+      {/* Top bar — Substack editor layout: back + Saved left, primary action right */}
       <header className="sticky top-0 z-20 border-b border-[#e6e6e6] bg-white/95 backdrop-blur">
-        <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
-          <span className="wordmark text-xl">
-            Proofread<span className="dot">.</span>
-          </span>
-          <span className="hidden truncate text-sm text-[#6b6b6b] sm:block">{title ?? "Untitled draft"}</span>
+        <div className="flex h-14 items-center gap-3 px-4">
+          {backHref ? (
+            <a
+              href={backHref}
+              className="flex h-8 w-8 items-center justify-center rounded-md text-[#454545] hover:bg-[#f2f2f2]"
+              title="Back to drafts"
+            >
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
+            </a>
+          ) : (
+            <span className="wordmark text-xl">
+              Proofread<span className="dot">.</span>
+            </span>
+          )}
           <span
             className={
-              "ml-1 flex items-center gap-1.5 text-xs " +
-              (saveState === "error" ? "text-red-600" : "text-[#9b9b9b]")
+              "flex items-center gap-1.5 rounded-full border border-[#e6e6e6] px-2.5 py-1 text-xs font-medium " +
+              (saveState === "error" ? "text-red-600" : "text-[#6b6b6b]")
             }
           >
             <span
@@ -166,40 +179,62 @@ export default function ReviewEditor({
             />
             {saveLabel}
           </span>
+          <span className="hidden truncate text-sm text-[#9b9b9b] md:block">{title ?? "Untitled draft"}</span>
 
           <div className="ml-auto flex items-center gap-2">
             {!readOnly && (
-              <button onClick={startComment} className="btn-ghost px-4 py-1.5 text-sm">
+              <button onClick={startComment} className="btn-ghost px-4 py-2 text-sm">
                 💬 Comment
               </button>
             )}
-            {role === "owner" && !readOnly && (
-              <>
-                <button
-                  onClick={() => editor.commands.acceptChange()}
-                  className="btn-ghost px-3 py-1.5 text-sm !text-green-700"
-                  title="Accept the suggestion at the cursor"
-                >
-                  ✓ Accept
-                </button>
-                <button
-                  onClick={() => editor.commands.rejectChange()}
-                  className="btn-ghost px-3 py-1.5 text-sm !text-red-700"
-                  title="Reject the suggestion at the cursor"
-                >
-                  ✗ Reject
-                </button>
-                <button onClick={() => editor.commands.acceptAllChanges()} className="btn-ghost px-3 py-1.5 text-sm">
-                  Accept all
-                </button>
-                <button onClick={() => editor.commands.rejectAllChanges()} className="btn-ghost px-3 py-1.5 text-sm">
-                  Reject all
-                </button>
-              </>
-            )}
+            {ownerActions?.(editor)}
           </div>
         </div>
-        {ownerActions && <div className="border-t border-[#f0f0f0]">{ownerActions(editor)}</div>}
+
+        {/* Formatting toolbar */}
+        {!readOnly && (
+          <div className="border-t border-[#f0f0f0]">
+            <Toolbar
+              editor={editor}
+              extra={
+                role === "owner" ? (
+                  <div className="flex items-center gap-0.5">
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => editor.commands.acceptChange()}
+                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-green-700 hover:bg-green-50"
+                      title="Accept the suggestion at the cursor"
+                    >
+                      ✓ Accept
+                    </button>
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => editor.commands.rejectChange()}
+                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-red-700 hover:bg-red-50"
+                      title="Reject the suggestion at the cursor"
+                    >
+                      ✗ Reject
+                    </button>
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => editor.commands.acceptAllChanges()}
+                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-[#454545] hover:bg-[#f2f2f2]"
+                    >
+                      Accept all
+                    </button>
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => editor.commands.rejectAllChanges()}
+                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-[#454545] hover:bg-[#f2f2f2]"
+                    >
+                      Reject all
+                    </button>
+                  </div>
+                ) : undefined
+              }
+            />
+          </div>
+        )}
       </header>
 
       {/* Guest hint */}

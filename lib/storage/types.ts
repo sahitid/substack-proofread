@@ -1,17 +1,17 @@
 import type { PMNode } from "@/lib/editor/convert";
 
-export type SettingsRow = {
-  subdomain: string;
-  cookieCiphertext: string | null;
-};
-
 export type SessionStatus = "open" | "pushed";
 
 export type SessionRow = {
   id: string;
+  /** Publication subdomain pinned at creation — pushes only ever target this draft. */
+  subdomain: string;
   substackDraftId: number;
   draftTitle: string | null;
+  /** Guest link credential. */
   shareToken: string;
+  /** Author credential — returned once at creation, kept in the author's browser. */
+  ownerToken: string;
   doc: PMNode;
   originalDoc: PMNode;
   status: SessionStatus;
@@ -19,11 +19,6 @@ export type SessionRow = {
   updatedAt: string;
   pushedAt: string | null;
 };
-
-export type SessionSummary = Pick<
-  SessionRow,
-  "id" | "substackDraftId" | "shareToken" | "status" | "createdAt" | "updatedAt"
->;
 
 export type CommentRow = {
   id: string;
@@ -36,26 +31,13 @@ export type CommentRow = {
 };
 
 /**
- * Persistence contract. Two adapters exist:
- *  - redis.ts    (Upstash Redis — provision via Vercel Marketplace, recommended)
- *  - supabase.ts (Postgres — original backend, still supported)
- * Selection happens in index.ts based on which env vars are present.
+ * Persistence contract. The server stores documents and comments only —
+ * never Substack credentials. Backed by Upstash Redis (redis.ts).
  */
 export interface ProofreadStorage {
-  getSettings(): Promise<SettingsRow | null>;
-  saveSettings(s: { subdomain: string; cookieCiphertext?: string }): Promise<void>;
-
-  createSession(s: {
-    id: string;
-    substackDraftId: number;
-    draftTitle: string | null;
-    shareToken: string;
-    doc: PMNode;
-    originalDoc: PMNode;
-  }): Promise<void>;
+  createSession(s: Omit<SessionRow, "status" | "createdAt" | "updatedAt" | "pushedAt">): Promise<void>;
   getSession(id: string): Promise<SessionRow | null>;
   getSessionByToken(token: string): Promise<SessionRow | null>;
-  listSessions(): Promise<SessionSummary[]>;
   updateSessionDoc(id: string, doc: PMNode): Promise<void>;
   markSessionPushed(id: string): Promise<void>;
   deleteSession(id: string): Promise<void>;
@@ -63,4 +45,7 @@ export interface ProofreadStorage {
   addComment(c: CommentRow): Promise<void>;
   listComments(sessionId: string): Promise<CommentRow[]>;
   setCommentResolved(sessionId: string, commentId: string, resolved: boolean): Promise<void>;
+
+  /** Sliding-window counter for rate limiting. Returns the count within the window. */
+  bumpCounter(key: string, windowSeconds: number): Promise<number>;
 }

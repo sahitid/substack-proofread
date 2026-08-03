@@ -1,6 +1,6 @@
-import { requireOwner, authErrorResponse } from "@/lib/auth";
-import { storage, getSubstackConfig } from "@/lib/storage";
-import { updateDraftBody, uploadImage } from "@/lib/substack/client";
+import { requireOwner, rateLimit } from "@/lib/api-helpers";
+import { storage } from "@/lib/storage";
+import { updateDraftBody, uploadImage, type SubstackConfig } from "@/lib/substack/client";
 import { fromEditorDoc, hasUnresolvedSuggestions, type PMNode } from "@/lib/editor/convert";
 
 type Params = { params: Promise<{ id: string }> };
@@ -31,10 +31,7 @@ function isSubstackHosted(src: string): boolean {
 }
 
 /** Substack silently strips foreign image URLs — re-host them first. */
-async function rehostForeignImages(
-  node: PMNode,
-  cfg: NonNullable<Awaited<ReturnType<typeof getSubstackConfig>>>,
-): Promise<void> {
+async function rehostForeignImages(node: PMNode, cfg: SubstackConfig): Promise<void> {
   if (node.type === "image2" && node.attrs?.src && typeof node.attrs.src === "string" && !isSubstackHosted(node.attrs.src)) {
     const res = await fetch(node.attrs.src);
     if (!res.ok) throw new Error(`could not fetch image for re-hosting: ${node.attrs.src}`);
@@ -46,18 +43,29 @@ async function rehostForeignImages(
   for (const child of node.content ?? []) await rehostForeignImages(child, cfg);
 }
 
+/**
+ * Push the reviewed doc back into the ORIGINAL Substack draft. The author's
+ * cookie arrives in-flight from their browser; the target publication +
+ * draft id were pinned at session creation and cannot be redirected.
+ */
 export async function POST(req: Request, { params }: Params) {
   try {
-    await requireOwner();
-    const { id } = await params;
-    const { force } = (await req.json().catch(() => ({}))) as { force?: boolean };
+    const limited = await rateLimit(req, "push", 20, 3600);
+    if (limited) return limited;
 
+    const { id } = await params;
     const session = await storage().getSession(id);
     if (!session) return Response.json({ error: "not found" }, { status: 404 });
+    const denied = requireOwner(req, session);
+    if (denied) return denied;
+
+    const body = (await req.json().catch(() => ({}))) as { connectSid?: string; force?: boolean };
+    const connectSid = body.connectSid?.trim();
+    if (!connectSid) return Response.json({ error: "connectSid required" }, { status: 400 });
 
     let editorDoc = session.doc;
     if (hasUnresolvedSuggestions(editorDoc)) {
-      if (!force) {
+      if (!body.force) {
         return Response.json(
           { error: "unresolved suggestions remain — accept/reject them, or push with force to accept all" },
           { status: 409 },
@@ -67,9 +75,7 @@ export async function POST(req: Request, { params }: Params) {
     }
 
     const substackDoc = fromEditorDoc(editorDoc, session.originalDoc);
-
-    const cfg = await getSubstackConfig();
-    if (!cfg) return Response.json({ error: "not configured" }, { status: 409 });
+    const cfg: SubstackConfig = { subdomain: session.subdomain, connectSid };
 
     await rehostForeignImages(substackDoc, cfg);
     await updateDraftBody(cfg, session.substackDraftId, substackDoc);
@@ -77,6 +83,6 @@ export async function POST(req: Request, { params }: Params) {
 
     return Response.json({ ok: true });
   } catch (e) {
-    return authErrorResponse(e) ?? Response.json({ error: String(e) }, { status: 500 });
+    return Response.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
   }
 }

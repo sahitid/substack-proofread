@@ -1,6 +1,16 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import {
+  clearConnection,
+  forgetSession,
+  getConnection,
+  getMySessions,
+  rememberSession,
+  saveConnection,
+  type Connection,
+  type MySession,
+} from "@/lib/client/connection";
 
 type DraftRow = {
   id: number;
@@ -9,174 +19,292 @@ type DraftRow = {
   draft_updated_at: string | null;
 };
 
-type SessionRow = {
-  id: string;
-  substackDraftId: number;
-  shareToken: string;
-  status: string;
-  updatedAt: string;
-};
+export default function Home() {
+  const [conn, setConn] = useState<Connection | null>(null);
+  const [hydrated, setHydrated] = useState(false);
 
-export default function Dashboard() {
+  useEffect(() => {
+    setConn(getConnection());
+    setHydrated(true);
+  }, []);
+
+  if (!hydrated) return null;
+
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b border-[#e6e6e6] bg-white">
+        <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
+          <span className="wordmark text-2xl">
+            Proofread<span className="dot">.</span>
+          </span>
+          {conn && (
+            <button
+              onClick={() => {
+                clearConnection();
+                setConn(null);
+              }}
+              className="text-sm text-[#6b6b6b] hover:text-[#1a1a1a]"
+            >
+              {conn.subdomain}.substack.com · Disconnect
+            </button>
+          )}
+        </div>
+      </header>
+
+      {conn ? <Workspace conn={conn} /> : <Landing onConnected={setConn} />}
+    </div>
+  );
+}
+
+/* ── Public landing + connect ─────────────────────────────────── */
+
+function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
+  const [subdomain, setSubdomain] = useState("");
+  const [cookie, setCookie] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  const connect = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setBusy(true);
+    setError(null);
+    try {
+      const clean = subdomain.replace(/^https?:\/\//, "").replace(/\.substack\.com.*$/, "").trim();
+      const r = await fetch("/api/substack/drafts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subdomain: clean, connectSid: cookie.trim() }),
+      });
+      if (!r.ok) throw new Error((await r.json()).error ?? r.statusText);
+      const c = { subdomain: clean, connectSid: cookie.trim() };
+      saveConnection(c);
+      onConnected(c);
+    } catch (err) {
+      setError(String(err instanceof Error ? err.message : err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  return (
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4">
+      <section className="py-16 text-center">
+        <h1
+          className="mx-auto max-w-xl text-[44px] font-bold leading-[1.1] tracking-tight"
+          style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+        >
+          Get your Substack draft proofread.
+        </h1>
+        <p className="mx-auto mt-4 max-w-md text-lg text-[#454545]">
+          Share a link. Friends suggest edits and leave comments — Google-Docs style. Pull it all back into
+          Substack with footnotes, headers, and images intact.
+        </p>
+      </section>
+
+      <section className="mx-auto grid max-w-2xl gap-4 pb-12 text-sm sm:grid-cols-3">
+        {[
+          ["1", "Connect", "Point us at your publication and paste your Substack session cookie — it stays in your browser."],
+          ["2", "Share", "Pick a draft, get a secret link. Friends suggest edits and comment, no account needed."],
+          ["3", "Pull back", "Accept or reject each suggestion, then push the result into the same Substack draft."],
+        ].map(([n, t, d]) => (
+          <div key={n} className="rounded-xl border border-[#e6e6e6] p-4">
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ff6719] text-xs font-bold text-white">
+              {n}
+            </span>
+            <p className="mt-2 font-semibold">{t}</p>
+            <p className="mt-1 text-[#6b6b6b]">{d}</p>
+          </div>
+        ))}
+      </section>
+
+      <section className="mx-auto max-w-md pb-20">
+        <form onSubmit={connect} className="rounded-2xl border border-[#e6e6e6] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+          <p className="font-semibold">Connect your Substack</p>
+          <div className="mt-3 flex items-center gap-1.5">
+            <input
+              value={subdomain}
+              onChange={(e) => setSubdomain(e.target.value)}
+              placeholder="yournewsletter"
+              required
+              className="min-w-0 flex-1 rounded-lg border border-[#e6e6e6] px-3 py-2 outline-none focus:border-[#ff6719]"
+            />
+            <span className="text-sm text-[#6b6b6b]">.substack.com</span>
+          </div>
+          <textarea
+            value={cookie}
+            onChange={(e) => setCookie(e.target.value)}
+            placeholder="connect.sid cookie value (starts with s%3A…)"
+            required
+            rows={2}
+            className="mt-2 w-full rounded-lg border border-[#e6e6e6] p-3 font-mono text-xs outline-none focus:border-[#ff6719]"
+          />
+          <button disabled={busy} className="btn-orange mt-3 w-full py-2.5">
+            {busy ? "Checking…" : "Connect"}
+          </button>
+          {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
+
+          <details className="mt-4 text-sm text-[#454545]">
+            <summary className="cursor-pointer font-medium">Where do I find the cookie? (~30 seconds)</summary>
+            <ol className="mt-2 list-decimal space-y-1 pl-5">
+              <li>Open <strong>substack.com</strong> while logged in.</li>
+              <li>DevTools (⌘⌥I) → <strong>Application</strong> → <strong>Cookies</strong> → https://substack.com.</li>
+              <li>Copy the <strong>Value</strong> of the <code>connect.sid</code> row.</li>
+            </ol>
+          </details>
+          <p className="mt-3 border-t border-[#f0f0f0] pt-3 text-xs leading-relaxed text-[#9b9b9b]">
+            🔒 Your cookie is saved only in this browser and sent per-request to fetch or update your drafts.
+            Our servers never store it. Uses Substack&apos;s unofficial API — works today, could break if Substack
+            changes things.
+          </p>
+        </form>
+      </section>
+    </main>
+  );
+}
+
+/* ── Connected workspace: drafts + my review sessions ─────────── */
+
+function Workspace({ conn }: { conn: Connection }) {
   const [drafts, setDrafts] = useState<DraftRow[] | null>(null);
-  const [sessions, setSessions] = useState<SessionRow[]>([]);
+  const [sessions, setSessions] = useState<MySession[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [busyDraft, setBusyDraft] = useState<number | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/drafts")
+    setSessions(getMySessions());
+    fetch("/api/substack/drafts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(conn),
+    })
       .then(async (r) => {
-        if (r.status === 401) {
-          window.location.href = "/login";
-          throw new Error("unauthorized");
-        }
-        if (r.status === 409) {
-          window.location.href = "/settings";
-          throw new Error("not configured");
-        }
         if (!r.ok) throw new Error((await r.json()).error ?? r.statusText);
         return r.json();
       })
-      .then((d) => {
-        setDrafts(d.drafts);
-        setSessions(d.sessions);
-      })
-      .catch((e) => {
-        if (!String(e).includes("unauthorized") && !String(e).includes("not configured")) setError(String(e));
-      });
-  }, []);
+      .then((d) => setDrafts(d.drafts))
+      .catch((e) => setError(String(e instanceof Error ? e.message : e)));
+  }, [conn]);
 
   useEffect(load, [load]);
 
-  const createSession = async (draftId: number) => {
-    setBusyDraft(draftId);
+  const createSession = async (draft: DraftRow) => {
+    setBusyDraft(draft.id);
     try {
       const r = await fetch("/api/sessions", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ draftId }),
+        body: JSON.stringify({ ...conn, draftId: draft.id }),
       });
-      if (!r.ok) throw new Error((await r.json()).error ?? r.statusText);
-      load();
+      const body = await r.json();
+      if (!r.ok) throw new Error(body.error ?? r.statusText);
+      rememberSession({
+        id: body.id,
+        ownerToken: body.ownerToken,
+        shareToken: body.shareToken,
+        title: body.title ?? draft.draft_title,
+        draftId: draft.id,
+        createdAt: new Date().toISOString(),
+      });
+      setSessions(getMySessions());
     } catch (e) {
-      alert(String(e));
+      alert(String(e instanceof Error ? e.message : e));
     } finally {
       setBusyDraft(null);
     }
   };
 
-  const deleteSession = async (sessionId: string) => {
+  const deleteSession = async (s: MySession) => {
     if (!confirm("Delete this review session? The share link stops working and unsynced suggestions are lost.")) return;
-    await fetch(`/api/sessions/${sessionId}`, { method: "DELETE" });
-    load();
+    await fetch(`/api/sessions/${s.id}`, { method: "DELETE", headers: { "x-owner-token": s.ownerToken } });
+    forgetSession(s.id);
+    setSessions(getMySessions());
   };
 
-  const copyLink = (token: string) => {
-    void navigator.clipboard.writeText(`${window.location.origin}/p/${token}`);
-    setCopied(token);
+  const copyLink = (s: MySession) => {
+    void navigator.clipboard.writeText(`${window.location.origin}/p/${s.shareToken}`);
+    setCopied(s.id);
     setTimeout(() => setCopied(null), 1500);
   };
 
   return (
-    <div className="flex min-h-screen flex-col">
-      <header className="border-b border-[#e6e6e6] bg-white">
-        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
-          <span className="wordmark text-2xl">
-            Proofread<span className="dot">.</span>
-          </span>
-          <a href="/settings" className="text-sm text-[#6b6b6b] hover:text-[#1a1a1a]">
-            Settings
-          </a>
-        </div>
-      </header>
-
-      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
-        <h1 className="mb-1 text-[15px] font-semibold uppercase tracking-wide text-[#9b9b9b]">Your drafts</h1>
-        <p className="mb-6 text-sm text-[#6b6b6b]">
-          Send a draft for proofreading to get a link your friends can suggest edits and comment on — then pull
-          everything back into Substack.
-        </p>
-
-        {error && <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
-
-        {!drafts && !error ? (
-          <p className="py-12 text-center text-[#9b9b9b]">Loading your Substack drafts…</p>
-        ) : drafts && drafts.length === 0 ? (
-          <p className="py-12 text-center text-[#9b9b9b]">No drafts found on your publication.</p>
-        ) : (
-          <ul className="divide-y divide-[#efefef]">
-            {(drafts ?? []).map((d) => {
-              const draftSessions = sessions.filter((s) => s.substackDraftId === d.id);
-              return (
-                <li key={d.id} className="py-5">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="min-w-0">
-                      <p
-                        className="truncate text-[19px] font-bold leading-snug"
-                        style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
-                      >
-                        {d.draft_title || "Untitled"}
-                      </p>
-                      {d.draft_subtitle && <p className="mt-0.5 truncate text-sm text-[#6b6b6b]">{d.draft_subtitle}</p>}
-                      {d.draft_updated_at && (
-                        <p className="mt-1 text-xs text-[#9b9b9b]">
-                          Updated{" "}
-                          {new Date(d.draft_updated_at).toLocaleDateString(undefined, {
-                            month: "short",
-                            day: "numeric",
-                            hour: "numeric",
-                            minute: "2-digit",
-                          })}
-                        </p>
-                      )}
-                    </div>
-                    <button
-                      onClick={() => void createSession(d.id)}
-                      disabled={busyDraft === d.id}
-                      className="btn-orange shrink-0 px-4 py-2 text-sm"
-                    >
-                      {busyDraft === d.id ? "Creating…" : "Send for proofreading"}
-                    </button>
-                  </div>
-
-                  {draftSessions.length > 0 && (
-                    <ul className="mt-3 space-y-2">
-                      {draftSessions.map((s) => (
-                        <li
-                          key={s.id}
-                          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-[#fafafa] px-3 py-2 text-[13px]"
-                        >
-                          <span
-                            className={
-                              "rounded-full px-2 py-0.5 text-[11px] font-semibold " +
-                              (s.status === "open" ? "bg-[#fff0e8] text-[#d4551a]" : "bg-green-50 text-green-700")
-                            }
-                          >
-                            {s.status === "open" ? "REVIEW OPEN" : "PUSHED"}
-                          </span>
-                          <a href={`/review/${s.id}`} className="font-semibold text-[#1a1a1a] hover:underline">
-                            Review &amp; push back
-                          </a>
-                          <button onClick={() => copyLink(s.shareToken)} className="text-[#6b6b6b] hover:underline">
-                            {copied === s.shareToken ? "Copied!" : "Copy share link"}
-                          </button>
-                          <button onClick={() => void deleteSession(s.id)} className="text-[#9b9b9b] hover:text-red-600">
-                            Delete
-                          </button>
-                          <span className="ml-auto text-[11px] text-[#9b9b9b]">
-                            active {new Date(s.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
-                          </span>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </li>
-              );
-            })}
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
+      {sessions.length > 0 && (
+        <section className="mb-10">
+          <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
+            Your review sessions
+          </h2>
+          <ul className="space-y-2">
+            {sessions.map((s) => (
+              <li
+                key={s.id}
+                className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#e6e6e6] px-4 py-3 text-sm"
+              >
+                <span
+                  className="min-w-0 flex-1 truncate font-bold"
+                  style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                >
+                  {s.title || "Untitled"}
+                </span>
+                <a
+                  href={`/review/${s.id}#${s.ownerToken}`}
+                  className="font-semibold text-[#d4551a] hover:underline"
+                >
+                  Review &amp; push back
+                </a>
+                <button onClick={() => copyLink(s)} className="text-[#6b6b6b] hover:underline">
+                  {copied === s.id ? "Copied!" : "Copy share link"}
+                </button>
+                <button onClick={() => void deleteSession(s)} className="text-[#9b9b9b] hover:text-red-600">
+                  Delete
+                </button>
+              </li>
+            ))}
           </ul>
-        )}
-      </main>
-    </div>
+        </section>
+      )}
+
+      <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">Your drafts</h2>
+      {error && <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+      {!drafts && !error ? (
+        <p className="py-10 text-center text-[#9b9b9b]">Loading your Substack drafts…</p>
+      ) : drafts && drafts.length === 0 ? (
+        <p className="py-10 text-center text-[#9b9b9b]">No drafts found on your publication.</p>
+      ) : (
+        <ul className="divide-y divide-[#efefef]">
+          {(drafts ?? []).map((d) => (
+            <li key={d.id} className="flex items-start justify-between gap-4 py-5">
+              <div className="min-w-0">
+                <p
+                  className="truncate text-[19px] font-bold leading-snug"
+                  style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                >
+                  {d.draft_title || "Untitled"}
+                </p>
+                {d.draft_subtitle && <p className="mt-0.5 truncate text-sm text-[#6b6b6b]">{d.draft_subtitle}</p>}
+                {d.draft_updated_at && (
+                  <p className="mt-1 text-xs text-[#9b9b9b]">
+                    Updated{" "}
+                    {new Date(d.draft_updated_at).toLocaleDateString(undefined, {
+                      month: "short",
+                      day: "numeric",
+                      hour: "numeric",
+                      minute: "2-digit",
+                    })}
+                  </p>
+                )}
+              </div>
+              <button
+                onClick={() => void createSession(d)}
+                disabled={busyDraft === d.id}
+                className="btn-orange shrink-0 px-4 py-2 text-sm"
+              >
+                {busyDraft === d.id ? "Creating…" : "Send for proofreading"}
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </main>
   );
 }

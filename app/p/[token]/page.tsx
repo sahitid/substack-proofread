@@ -97,6 +97,7 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
       userName={confirmedName}
       role="guest"
       readOnly={data.status !== "open"}
+      backHref={undefined}
       onSaveDoc={async (doc) => {
         const r = await fetch(`/api/p/${token}`, {
           method: "PATCH",
