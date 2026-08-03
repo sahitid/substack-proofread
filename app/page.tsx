@@ -377,18 +377,18 @@ function Workspace({ conn }: { conn: Connection }) {
   const sessionForDraft = (draftId: number) => sessions.find((s) => s.draftId === draftId);
 
   const DraftActions = ({ d, s }: { d: DraftRow; s: MySession | undefined }) => (
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
+    <div className="flex shrink-0 flex-wrap items-center gap-1.5">
       {s ? (
         <>
-          <a href={`/review/${s.id}#${s.ownerToken}`} className="btn-orange px-4 py-2 text-sm">
-            Review proofread
+          <a href={`/review/${s.id}#${s.ownerToken}`} className="btn-orange px-3.5 py-1.5 text-[13px]">
+            Review
           </a>
-          <button onClick={() => copyLink(s)} className="btn-ghost px-3 py-2 text-sm" title="Copy the link your friends use">
+          <button onClick={() => copyLink(s)} className="btn-ghost px-3 py-1.5 text-[13px]" title="Copy the link your friends use">
             {copied === s.id ? "Copied!" : "Copy link"}
           </button>
           <button
             onClick={() => void deleteSession(s)}
-            className="btn-ghost px-3 py-2 text-sm !text-red-600 hover:!bg-red-50"
+            className="btn-ghost px-3 py-1.5 text-[13px] !text-red-600 hover:!bg-red-50"
             title="End this review session; the share link stops working"
           >
             End
@@ -398,7 +398,7 @@ function Workspace({ conn }: { conn: Connection }) {
         <button
           onClick={() => void createSession(d)}
           disabled={busyDraft === d.id}
-          className="btn-ghost px-4 py-2 text-sm"
+          className="btn-ghost px-3.5 py-1.5 text-[13px]"
         >
           {busyDraft === d.id ? "Creating…" : "Send for proofreading"}
         </button>
@@ -430,21 +430,29 @@ function Workspace({ conn }: { conn: Connection }) {
           const orphanSessions = sessions.filter((s) => !(drafts ?? []).some((d) => d.id === s.draftId));
           return (
             <>
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
-                  Drafts{unpublished.length > 0 ? ` (${unpublished.length})` : ""}
+              <div className="mb-1 flex items-end justify-between gap-4 border-b border-[#e7ddcf] pb-3">
+                <h2
+                  className="text-[30px] font-bold leading-none tracking-tight"
+                  style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                >
+                  Your <em className="font-normal italic">drafts</em>
+                  {unpublished.length > 0 && (
+                    <span className="ml-2 align-middle text-base font-normal not-italic text-[#9b9b9b]">
+                      {unpublished.length}
+                    </span>
+                  )}
                 </h2>
-                <div className="flex items-center gap-1 rounded-lg bg-[#f2f2f2] p-0.5" role="group" aria-label="View">
+                <div className="flex items-center gap-1 rounded-full border border-[#e7ddcf] bg-white p-0.5" role="group" aria-label="View">
                   <button
                     onClick={() => switchView("list")}
-                    className={"rounded-md px-2 py-1 " + (view === "list" ? "bg-white shadow-sm" : "opacity-50 hover:opacity-80")}
+                    className={"rounded-full px-2.5 py-1.5 transition-colors " + (view === "list" ? "bg-[#241812] text-white" : "text-[#9b9b9b] hover:text-[#1a1a1a]")}
                     title="List view"
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
                   </button>
                   <button
                     onClick={() => switchView("tiles")}
-                    className={"rounded-md px-2 py-1 " + (view === "tiles" ? "bg-white shadow-sm" : "opacity-50 hover:opacity-80")}
+                    className={"rounded-full px-2.5 py-1.5 transition-colors " + (view === "tiles" ? "bg-[#241812] text-white" : "text-[#9b9b9b] hover:text-[#1a1a1a]")}
                     title="Tile view"
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
@@ -458,26 +466,55 @@ function Workspace({ conn }: { conn: Connection }) {
                 </p>
               )}
 
-              <ul className={view === "tiles" ? "grid gap-3 sm:grid-cols-2" : "space-y-3"}>
+              <ul
+                className={
+                  view === "tiles"
+                    ? "grid gap-4 pt-5 sm:grid-cols-2"
+                    : "divide-y divide-[#e7ddcf]"
+                }
+              >
                 {unpublished.map((d) => {
                   const s = sessionForDraft(d.id);
-                  return (
+                  return view === "tiles" ? (
+                    /* Tile: a real white card that sits on the cream page */
                     <li
                       key={d.id}
                       className={
-                        "rounded-xl border p-4 transition-colors " +
+                        "flex flex-col rounded-2xl border bg-white p-5 transition-all hover:-translate-y-0.5 " +
                         (s
-                          ? "border-[#ffb48a] bg-[#fffaf7] shadow-[0_1px_6px_rgba(255,103,25,0.08)]"
-                          : "border-[#e7ddcf] hover:border-[#d8cbb8]") +
-                        (view === "tiles"
-                          ? " flex flex-col gap-3"
-                          : " flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between")
+                          ? "border-[#ffb48a] shadow-[0_2px_14px_rgba(255,103,25,0.13)]"
+                          : "border-[#e7ddcf] shadow-[0_1px_3px_rgba(93,64,28,0.05)] hover:shadow-[0_6px_18px_rgba(93,64,28,0.09)]")
+                      }
+                    >
+                      <div className="mb-2">{s ? <ActiveChip s={s} /> : <DraftBadges d={d} />}</div>
+                      <p
+                        className="line-clamp-2 text-[19px] font-bold leading-snug"
+                        style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                        title={d.draft_title || "Untitled"}
+                      >
+                        {d.draft_title || "Untitled"}
+                      </p>
+                      {d.draft_subtitle && (
+                        <p className="mt-1 line-clamp-2 text-sm leading-snug text-[#6b6b6b]">{d.draft_subtitle}</p>
+                      )}
+                      <DraftMeta d={d} />
+                      <div className="mt-auto pt-4">
+                        <DraftActions d={d} s={s} />
+                      </div>
+                    </li>
+                  ) : (
+                    /* List: borderless editorial rows split by hairlines */
+                    <li
+                      key={d.id}
+                      className={
+                        "group flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between " +
+                        (s ? "-mx-4 rounded-xl border-l-[3px] border-l-[#ff6719] bg-[#fffaf7] px-4" : "")
                       }
                     >
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-center gap-2">
                           <p
-                            className="min-w-0 truncate text-[18px] font-bold leading-snug"
+                            className="min-w-0 truncate text-[19px] font-bold leading-snug"
                             style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
                             title={d.draft_title || "Untitled"}
                           >
@@ -496,8 +533,11 @@ function Workspace({ conn }: { conn: Connection }) {
 
               {orphanSessions.length > 0 && (
                 <section className="mt-10">
-                  <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
-                    Sessions for older drafts
+                  <h2
+                    className="mb-3 border-b border-[#e7ddcf] pb-3 text-[22px] font-bold leading-none tracking-tight"
+                    style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                  >
+                    Sessions for <em className="font-normal italic">older drafts</em>
                   </h2>
                   <ul className="space-y-2">
                     {orphanSessions.map((s) => (
@@ -529,8 +569,14 @@ function Workspace({ conn }: { conn: Connection }) {
 
               {published.length > 0 && (
                 <details className="mt-10">
-                  <summary className="cursor-pointer text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
-                    Published ({published.length})
+                  <summary
+                    className="cursor-pointer border-b border-[#e7ddcf] pb-3 text-[22px] font-bold leading-none tracking-tight marker:text-[#c9b9a4]"
+                    style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                  >
+                    Already <em className="font-normal italic">published</em>
+                    <span className="ml-2 align-middle text-sm font-normal not-italic text-[#9b9b9b]">
+                      {published.length}
+                    </span>
                   </summary>
                   <p className="mt-2 text-xs text-[#b5b5b5]">
                     Already live. Proofreading only works on unpublished drafts, so edits can never touch a published
