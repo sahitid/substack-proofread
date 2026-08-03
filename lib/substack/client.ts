@@ -25,6 +25,11 @@ export type DraftSummary = {
   draft_updated_at: string | null;
   is_published: boolean | null;
   type: string | null;
+  audience?: string | null;
+  email_sent_at?: string | null;
+  /** Present on published posts in some API responses. */
+  reactions?: Record<string, number> | null;
+  comment_count?: number | null;
 };
 
 export type Draft = DraftSummary & {

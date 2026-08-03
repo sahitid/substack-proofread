@@ -14,6 +14,7 @@ export type CommentRow = {
   body: string;
   resolved: boolean;
   createdAt: string;
+  parentId?: string | null;
 };
 
 type Props = {
@@ -25,7 +26,7 @@ type Props = {
   role: "guest" | "owner";
   readOnly?: boolean;
   onSaveDoc: (doc: PMNode) => Promise<void>;
-  onAddComment: (markId: string, body: string) => Promise<CommentRow | null>;
+  onAddComment: (markId: string, body: string, parentId?: string) => Promise<CommentRow | null>;
   onResolveComment: (commentId: string, resolved: boolean) => Promise<void>;
   /** Primary action (push button etc.) rendered on the top-bar right, Substack "Continue" style. */
   ownerActions?: (editor: Editor) => React.ReactNode;
@@ -134,6 +135,20 @@ export default function ReviewEditor({
     [onResolveComment],
   );
 
+  const [replyingTo, setReplyingTo] = useState<string | null>(null);
+  const [replyText, setReplyText] = useState("");
+
+  const submitReply = useCallback(
+    async (parent: CommentRow) => {
+      if (!replyText.trim()) return;
+      const row = await onAddComment(parent.markId, replyText.trim(), parent.id);
+      if (row) setComments((c) => [...c, row]);
+      setReplyingTo(null);
+      setReplyText("");
+    },
+    [replyText, onAddComment],
+  );
+
   if (!editor) {
     return (
       <div className="flex flex-1 items-center justify-center p-16 text-[15px] text-[#6b6b6b]">
@@ -142,8 +157,11 @@ export default function ReviewEditor({
     );
   }
 
-  const openComments = comments.filter((c) => !c.resolved);
-  const resolvedComments = comments.filter((c) => c.resolved);
+  const topLevel = comments.filter((c) => !c.parentId);
+  const repliesFor = (id: string) =>
+    comments.filter((c) => c.parentId === id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
+  const openComments = topLevel.filter((c) => !c.resolved);
+  const resolvedComments = topLevel.filter((c) => c.resolved);
 
   const saveLabel =
     saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : saveState === "error" ? "Save failed" : "Editing…";
@@ -310,6 +328,62 @@ export default function ReviewEditor({
                     </button>
                   </div>
                   <p className="whitespace-pre-wrap leading-snug text-[#454545]">{c.body}</p>
+
+                  {repliesFor(c.id).length > 0 && (
+                    <div className="mt-2 space-y-2 border-l-2 border-[#f0f0f0] pl-3">
+                      {repliesFor(c.id).map((r) => (
+                        <div key={r.id}>
+                          <span className="text-xs font-semibold">{r.authorName}</span>
+                          <p className="whitespace-pre-wrap text-[13px] leading-snug text-[#454545]">{r.body}</p>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  {!readOnly &&
+                    (replyingTo === c.id ? (
+                      <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+                        <textarea
+                          autoFocus
+                          value={replyText}
+                          onChange={(e) => setReplyText(e.target.value)}
+                          onKeyDown={(e) => {
+                            if (e.key === "Enter" && !e.shiftKey) {
+                              e.preventDefault();
+                              void submitReply(c);
+                            }
+                          }}
+                          placeholder="Reply…"
+                          rows={2}
+                          className="w-full rounded-lg border border-[#e6e6e6] p-2 text-[13px] outline-none focus:border-[#ff6719]"
+                        />
+                        <div className="mt-1 flex gap-2">
+                          <button onClick={() => void submitReply(c)} className="btn-orange px-3 py-1 text-xs">
+                            Reply
+                          </button>
+                          <button
+                            onClick={() => {
+                              setReplyingTo(null);
+                              setReplyText("");
+                            }}
+                            className="btn-ghost px-3 py-1 text-xs"
+                          >
+                            Cancel
+                          </button>
+                        </div>
+                      </div>
+                    ) : (
+                      <button
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setReplyingTo(c.id);
+                          setReplyText("");
+                        }}
+                        className="mt-1.5 text-xs font-medium text-[#6b6b6b] hover:text-[#1a1a1a] hover:underline"
+                      >
+                        Reply
+                      </button>
+                    ))}
                 </div>
               ))}
               {resolvedComments.length > 0 && (

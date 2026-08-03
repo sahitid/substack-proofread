@@ -3,6 +3,7 @@ import { docTooLarge, readConnection, rateLimit } from "@/lib/api-helpers";
 import { storage } from "@/lib/storage";
 import { getDraft, parseDraftBody } from "@/lib/substack/client";
 import { toEditorDoc } from "@/lib/editor/convert";
+import { snapshot } from "@/lib/versions";
 
 /**
  * Create a review session: pulls the draft with the author's in-flight
@@ -20,6 +21,12 @@ export async function POST(req: Request) {
     if (!conn || !draftId) return Response.json({ error: "subdomain, connectSid, draftId required" }, { status: 400 });
 
     const draft = await getDraft(conn, draftId);
+    if (draft.is_published) {
+      return Response.json(
+        { error: "this post is already published. Proofreading only works on unpublished drafts." },
+        { status: 409 },
+      );
+    }
     const substackDoc = parseDraftBody(draft);
     if (docTooLarge(substackDoc)) {
       return Response.json({ error: "draft is too large for proofreading (900KB limit)" }, { status: 413 });
@@ -29,6 +36,7 @@ export async function POST(req: Request) {
     const shareToken = randomBytes(24).toString("base64url");
     const ownerToken = randomBytes(24).toString("base64url");
 
+    const editorDoc = toEditorDoc(substackDoc);
     await storage().createSession({
       id,
       subdomain: conn.subdomain,
@@ -36,9 +44,10 @@ export async function POST(req: Request) {
       draftTitle: draft.draft_title,
       shareToken,
       ownerToken,
-      doc: toEditorDoc(substackDoc),
+      doc: editorDoc,
       originalDoc: substackDoc,
     });
+    await snapshot(id, "Original from Substack", editorDoc);
 
     return Response.json({ id, shareToken, ownerToken, title: draft.draft_title });
   } catch (e) {

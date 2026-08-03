@@ -10,9 +10,21 @@ export async function POST(req: Request, { params }: Params) {
     if (!session) return Response.json({ error: "not found" }, { status: 404 });
     if (session.status !== "open") return Response.json({ error: "review closed" }, { status: 409 });
 
-    const { markId, author, body } = (await req.json()) as { markId?: string; author?: string; body?: string };
+    const { markId, author, body, parentId } = (await req.json()) as {
+      markId?: string;
+      author?: string;
+      body?: string;
+      parentId?: string;
+    };
     if (!markId || !author?.trim() || !body?.trim()) {
       return Response.json({ error: "markId, author, body required" }, { status: 400 });
+    }
+
+    // Replies attach to an existing top-level comment (one level of nesting).
+    if (parentId) {
+      const parent = (await storage().listComments(session.id)).find((c) => c.id === parentId);
+      if (!parent) return Response.json({ error: "parent comment not found" }, { status: 404 });
+      if (parent.parentId) return Response.json({ error: "replies cannot be nested further" }, { status: 400 });
     }
 
     const comment = {
@@ -23,6 +35,7 @@ export async function POST(req: Request, { params }: Params) {
       body: body.trim().slice(0, 4000),
       resolved: false,
       createdAt: new Date().toISOString(),
+      parentId: parentId ?? null,
     };
     await storage().addComment(comment);
     return Response.json({ comment });

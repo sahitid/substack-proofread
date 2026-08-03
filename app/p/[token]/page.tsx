@@ -103,11 +103,11 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
         });
         if (!r.ok) throw new Error("save failed");
       }}
-      onAddComment={async (markId, body) => {
+      onAddComment={async (markId, body, parentId) => {
         const r = await fetch(`/api/p/${token}/comments`, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ markId, author: confirmedName, body }),
+          body: JSON.stringify({ markId, author: confirmedName, body, parentId }),
         });
         if (!r.ok) return null;
         return (await r.json()).comment as CommentRow;

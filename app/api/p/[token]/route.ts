@@ -1,5 +1,6 @@
 import { docTooLarge } from "@/lib/api-helpers";
 import { storage } from "@/lib/storage";
+import { maybeSnapshotOnSave } from "@/lib/versions";
 
 /**
  * Guest access, scoped entirely by the unguessable share token.
@@ -40,6 +41,7 @@ export async function PATCH(req: Request, { params }: Params) {
     if (docTooLarge(doc)) return Response.json({ error: "document too large" }, { status: 413 });
 
     await storage().updateSessionDoc(session.id, doc as never);
+    await maybeSnapshotOnSave(session.id, doc as never, "reviewer");
     return Response.json({ ok: true });
   } catch (e) {
     return Response.json({ error: String(e) }, { status: 500 });

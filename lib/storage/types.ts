@@ -28,6 +28,14 @@ export type CommentRow = {
   body: string;
   resolved: boolean;
   createdAt: string;
+  /** Set on replies; top-level comments have no parent. */
+  parentId?: string | null;
+};
+
+export type VersionMeta = {
+  id: string;
+  label: string;
+  createdAt: string;
 };
 
 /**
@@ -45,6 +53,11 @@ export interface ProofreadStorage {
   addComment(c: CommentRow): Promise<void>;
   listComments(sessionId: string): Promise<CommentRow[]>;
   setCommentResolved(sessionId: string, commentId: string, resolved: boolean): Promise<void>;
+
+  /** Version snapshots, newest first. Docs are stored separately from metadata. */
+  addVersion(sessionId: string, label: string, doc: PMNode): Promise<void>;
+  listVersions(sessionId: string): Promise<VersionMeta[]>;
+  getVersionDoc(sessionId: string, versionId: string): Promise<PMNode | null>;
 
   /** Sliding-window counter for rate limiting. Returns the count within the window. */
   bumpCounter(key: string, windowSeconds: number): Promise<number>;

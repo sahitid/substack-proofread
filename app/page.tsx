@@ -19,7 +19,48 @@ type DraftRow = {
   draft_title: string | null;
   draft_subtitle: string | null;
   draft_updated_at: string | null;
+  is_published: boolean;
+  post_date: string | null;
+  type: string | null;
+  audience: string | null;
+  email_sent_at: string | null;
+  comment_count: number | null;
+  reaction_count: number | null;
 };
+
+const shortDate = (iso: string | null) =>
+  iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric" }) : null;
+
+function DraftBadges({ d }: { d: DraftRow }) {
+  return (
+    <span className="flex flex-wrap items-center gap-1.5">
+      {d.is_published ? (
+        <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700">
+          PUBLISHED{shortDate(d.post_date ?? d.email_sent_at) ? ` · ${shortDate(d.post_date ?? d.email_sent_at)}` : ""}
+        </span>
+      ) : (
+        <span className="rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]">DRAFT</span>
+      )}
+      {d.type && d.type !== "newsletter" && (
+        <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px] font-medium text-[#6b6b6b]">
+          {d.type.toUpperCase()}
+        </span>
+      )}
+      {d.audience === "only_paid" && (
+        <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px] font-medium text-[#6b6b6b]">PAID ONLY</span>
+      )}
+    </span>
+  );
+}
+
+function DraftMeta({ d }: { d: DraftRow }) {
+  const parts: string[] = [];
+  if (d.draft_updated_at) parts.push(`Edited ${shortDate(d.draft_updated_at)}`);
+  if (d.is_published && typeof d.reaction_count === "number") parts.push(`${d.reaction_count} likes`);
+  if (d.is_published && typeof d.comment_count === "number") parts.push(`${d.comment_count} comments`);
+  if (parts.length === 0) return null;
+  return <p className="mt-1 text-xs text-[#9b9b9b]">{parts.join(" · ")}</p>;
+}
 
 export default function Home() {
   const [conn, setConn] = useState<Connection | null>(null);
@@ -253,46 +294,82 @@ function Workspace({ conn }: { conn: Connection }) {
         </section>
       )}
 
-      <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">Your drafts</h2>
       {error && <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {!drafts && !error ? (
         <p className="py-10 text-center text-[#9b9b9b]">Loading your Substack drafts…</p>
       ) : drafts && drafts.length === 0 ? (
-        <p className="py-10 text-center text-[#9b9b9b]">No drafts found on your publication.</p>
+        <p className="py-10 text-center text-[#9b9b9b]">No posts found on your publication.</p>
       ) : (
-        <ul className="divide-y divide-[#efefef]">
-          {(drafts ?? []).map((d) => (
-            <li key={d.id} className="flex items-start justify-between gap-4 py-5">
-              <div className="min-w-0">
-                <p
-                  className="truncate text-[19px] font-bold leading-snug"
-                  style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
-                >
-                  {d.draft_title || "Untitled"}
+        (() => {
+          const unpublished = (drafts ?? []).filter((d) => !d.is_published);
+          const published = (drafts ?? []).filter((d) => d.is_published);
+          return (
+            <>
+              <h2 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
+                Drafts{unpublished.length > 0 ? ` (${unpublished.length})` : ""}
+              </h2>
+              {unpublished.length === 0 && (
+                <p className="py-6 text-sm text-[#9b9b9b]">
+                  No unpublished drafts right now. Start one on Substack and it will show up here.
                 </p>
-                {d.draft_subtitle && <p className="mt-0.5 truncate text-sm text-[#6b6b6b]">{d.draft_subtitle}</p>}
-                {d.draft_updated_at && (
-                  <p className="mt-1 text-xs text-[#9b9b9b]">
-                    Updated{" "}
-                    {new Date(d.draft_updated_at).toLocaleDateString(undefined, {
-                      month: "short",
-                      day: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                    })}
-                  </p>
-                )}
-              </div>
-              <button
-                onClick={() => void createSession(d)}
-                disabled={busyDraft === d.id}
-                className="btn-orange shrink-0 px-4 py-2 text-sm"
-              >
-                {busyDraft === d.id ? "Creating…" : "Send for proofreading"}
-              </button>
-            </li>
-          ))}
-        </ul>
+              )}
+              <ul className="divide-y divide-[#efefef]">
+                {unpublished.map((d) => (
+                  <li key={d.id} className="flex items-start justify-between gap-4 py-5">
+                    <div className="min-w-0">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <p
+                          className="truncate text-[19px] font-bold leading-snug"
+                          style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                        >
+                          {d.draft_title || "Untitled"}
+                        </p>
+                        <DraftBadges d={d} />
+                      </div>
+                      {d.draft_subtitle && <p className="mt-0.5 truncate text-sm text-[#6b6b6b]">{d.draft_subtitle}</p>}
+                      <DraftMeta d={d} />
+                    </div>
+                    <button
+                      onClick={() => void createSession(d)}
+                      disabled={busyDraft === d.id}
+                      className="btn-orange shrink-0 px-4 py-2 text-sm"
+                    >
+                      {busyDraft === d.id ? "Creating…" : "Send for proofreading"}
+                    </button>
+                  </li>
+                ))}
+              </ul>
+
+              {published.length > 0 && (
+                <details className="mt-10">
+                  <summary className="cursor-pointer text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
+                    Published ({published.length})
+                  </summary>
+                  <ul className="mt-2 divide-y divide-[#efefef]">
+                    {published.map((d) => (
+                      <li key={d.id} className="py-4 opacity-80">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <p
+                            className="truncate text-[17px] font-bold leading-snug"
+                            style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                          >
+                            {d.draft_title || "Untitled"}
+                          </p>
+                          <DraftBadges d={d} />
+                        </div>
+                        <DraftMeta d={d} />
+                        <p className="mt-1 text-xs text-[#b5b5b5]">
+                          Already live. Proofreading here only works on unpublished drafts, so edits can never touch a
+                          published post by accident.
+                        </p>
+                      </li>
+                    ))}
+                  </ul>
+                </details>
+              )}
+            </>
+          );
+        })()
       )}
     </main>
   );

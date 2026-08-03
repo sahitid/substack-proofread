@@ -78,7 +78,7 @@ export default function DevEditorPage() {
         onSaveDoc={async (doc) => {
           console.log("save", doc);
         }}
-        onAddComment={async (markId, body) => {
+        onAddComment={async (markId, body, parentId) => {
           const row: CommentRow = {
             id: crypto.randomUUID(),
             markId,
@@ -86,6 +86,7 @@ export default function DevEditorPage() {
             body,
             resolved: false,
             createdAt: new Date().toISOString(),
+            parentId: parentId ?? null,
           };
           console.log("comment", row);
           return row;

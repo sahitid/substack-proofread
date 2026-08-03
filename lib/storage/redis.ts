@@ -1,5 +1,5 @@
 import { Redis } from "@upstash/redis";
-import type { CommentRow, ProofreadStorage, SessionRow } from "./types";
+import type { CommentRow, ProofreadStorage, SessionRow, VersionMeta } from "./types";
 import type { PMNode } from "@/lib/editor/convert";
 
 /**
@@ -77,10 +77,12 @@ export const redisStorage: ProofreadStorage = {
   },
 
   async deleteSession(id) {
-    const row = await this.getSession(id);
+    const [row, versions] = await Promise.all([this.getSession(id), this.listVersions(id)]);
     await Promise.all([
       redis().del(`sp:session:${id}`),
       redis().del(`sp:comments:${id}`),
+      redis().del(`sp:vmeta:${id}`),
+      ...versions.map((v) => redis().del(`sp:vdoc:${id}:${v.id}`)),
       row ? redis().del(`sp:token:${row.shareToken}`) : Promise.resolve(0),
     ]);
   },
@@ -103,6 +105,40 @@ export const redisStorage: ProofreadStorage = {
     const row = asObj<CommentRow>(raw);
     if (!row) throw new Error("comment not found");
     await redis().hset(`sp:comments:${sessionId}`, { [commentId]: { ...row, resolved } });
+  },
+
+  async addVersion(sessionId, label, doc) {
+    const meta: VersionMeta = {
+      id: crypto.randomUUID(),
+      label,
+      createdAt: new Date().toISOString(),
+    };
+    await Promise.all([
+      redis().hset(`sp:vmeta:${sessionId}`, { [meta.id]: meta }),
+      redis().set(`sp:vdoc:${sessionId}:${meta.id}`, doc, { ex: SESSION_TTL_SECONDS }),
+      redis().expire(`sp:vmeta:${sessionId}`, SESSION_TTL_SECONDS),
+    ]);
+    // Cap history at 15 snapshots; drop the oldest beyond that.
+    const all = await this.listVersions(sessionId);
+    const excess = all.slice(15);
+    if (excess.length > 0) {
+      await Promise.all([
+        redis().hdel(`sp:vmeta:${sessionId}`, ...excess.map((v) => v.id)),
+        ...excess.map((v) => redis().del(`sp:vdoc:${sessionId}:${v.id}`)),
+      ]);
+    }
+  },
+
+  async listVersions(sessionId) {
+    const all = await redis().hgetall(`sp:vmeta:${sessionId}`);
+    if (!all) return [];
+    return Object.values(all)
+      .map((v) => v as VersionMeta)
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+  },
+
+  async getVersionDoc(sessionId, versionId) {
+    return asObj<PMNode>(await redis().get(`sp:vdoc:${sessionId}:${versionId}`));
   },
 
   async bumpCounter(key, windowSeconds) {

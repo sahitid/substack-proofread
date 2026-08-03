@@ -15,6 +15,17 @@ type SessionRow = {
   substackDraftId: number;
 };
 
+type VersionRow = { id: string; label: string; createdAt: string };
+
+const relTime = (iso: string) => {
+  const mins = Math.round((Date.now() - new Date(iso).getTime()) / 60000);
+  if (mins < 1) return "just now";
+  if (mins < 60) return `${mins}m ago`;
+  const hours = Math.round(mins / 60);
+  if (hours < 24) return `${hours}h ago`;
+  return new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
+};
+
 export default function OwnerReviewPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = use(params);
   const [ownerToken, setOwnerToken] = useState<string | null>(null);
@@ -24,6 +35,8 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
   const [pushState, setPushState] = useState<"idle" | "pushing" | "done" | "error">("idle");
   const [pushError, setPushError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [versions, setVersions] = useState<VersionRow[]>([]);
 
   useEffect(() => {
     // Owner token comes from the URL fragment (never sent to the server in the
@@ -105,11 +118,81 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
     setTimeout(() => setCopied(false), 1500);
   };
 
+  const toggleHistory = async () => {
+    if (showHistory) {
+      setShowHistory(false);
+      return;
+    }
+    const r = await fetch(`/api/sessions/${id}/versions`, { headers: { "x-owner-token": ownerToken } });
+    if (r.ok) setVersions((await r.json()).versions);
+    setShowHistory(true);
+  };
+
+  const restoreVersion = async (v: VersionRow) => {
+    if (!confirm(`Restore "${v.label}" from ${new Date(v.createdAt).toLocaleString()}? The current state is snapshotted first, so nothing is lost.`)) {
+      return;
+    }
+    const r = await fetch(`/api/sessions/${id}/versions/${v.id}`, {
+      method: "POST",
+      headers: { "x-owner-token": ownerToken },
+    });
+    if (r.ok) {
+      // Remount the editor with the restored document.
+      window.location.reload();
+    } else {
+      alert((await r.json()).error ?? "restore failed");
+    }
+  };
+
   return (
     <div>
       {pushError && (
         <div className="border-b border-red-100 bg-red-50 px-4 py-2 text-center text-sm text-red-700">{pushError}</div>
       )}
+
+      {showHistory && (
+        <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/20 p-4 pt-24" onClick={() => setShowHistory(false)}>
+          <div
+            className="w-full max-w-md rounded-2xl border border-[#e6e6e6] bg-white p-5 shadow-xl"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="font-bold">Version history</h2>
+              <button onClick={() => setShowHistory(false)} className="text-[#9b9b9b] hover:text-[#1a1a1a]">
+                ✕
+              </button>
+            </div>
+            {versions.length === 0 ? (
+              <p className="py-6 text-center text-sm text-[#9b9b9b]">No snapshots yet.</p>
+            ) : (
+              <ul className="max-h-96 divide-y divide-[#f0f0f0] overflow-y-auto">
+                {versions.map((v, i) => (
+                  <li key={v.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
+                    <div>
+                      <p className="font-medium">{v.label}</p>
+                      <p className="text-xs text-[#9b9b9b]">{relTime(v.createdAt)}</p>
+                    </div>
+                    {i === 0 ? (
+                      <span className="text-xs text-[#9b9b9b]">latest</span>
+                    ) : (
+                      session.status === "open" && (
+                        <button onClick={() => void restoreVersion(v)} className="btn-ghost px-3 py-1 text-xs">
+                          Restore
+                        </button>
+                      )
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+            <p className="mt-3 border-t border-[#f0f0f0] pt-3 text-xs text-[#9b9b9b]">
+              Snapshots are taken when a session starts, about every 10 minutes while someone edits, before every
+              push, and before every restore.
+            </p>
+          </div>
+        </div>
+      )}
+
       <ReviewEditor
         initialDoc={session.doc}
         title={session.draftTitle}
@@ -119,11 +202,11 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
         readOnly={session.status !== "open"}
         backHref="/"
         onSaveDoc={saveDoc}
-        onAddComment={async (markId, body) => {
+        onAddComment={async (markId, body, parentId) => {
           const r = await fetch(`/api/p/${session.shareToken}/comments`, {
             method: "POST",
             headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ markId, author: "Author", body }),
+            body: JSON.stringify({ markId, author: "Author", body, parentId }),
           });
           if (!r.ok) return null;
           return (await r.json()).comment as CommentRow;
@@ -140,6 +223,9 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
             <span className="text-sm font-medium text-green-700">✓ Pushed to Substack</span>
           ) : (
             <>
+              <button onClick={() => void toggleHistory()} className="btn-ghost px-4 py-2 text-sm" title="Version history">
+                🕘 History
+              </button>
               <button onClick={copyShareLink} className="btn-ghost px-4 py-2 text-sm">
                 {copied ? "Copied!" : "Copy share link"}
               </button>

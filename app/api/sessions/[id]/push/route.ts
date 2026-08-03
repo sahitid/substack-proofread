@@ -2,6 +2,7 @@ import { requireOwner, rateLimit } from "@/lib/api-helpers";
 import { storage } from "@/lib/storage";
 import { updateDraftBody, uploadImage, type SubstackConfig } from "@/lib/substack/client";
 import { fromEditorDoc, hasUnresolvedSuggestions, type PMNode } from "@/lib/editor/convert";
+import { snapshot } from "@/lib/versions";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -77,6 +78,7 @@ export async function POST(req: Request, { params }: Params) {
     const substackDoc = fromEditorDoc(editorDoc, session.originalDoc);
     const cfg: SubstackConfig = { subdomain: session.subdomain, connectSid };
 
+    await snapshot(id, "Pushed to Substack", editorDoc);
     await rehostForeignImages(substackDoc, cfg);
     await updateDraftBody(cfg, session.substackDraftId, substackDoc);
     await storage().markSessionPushed(id);

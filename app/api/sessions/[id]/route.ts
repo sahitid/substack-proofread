@@ -1,5 +1,6 @@
 import { docTooLarge, requireOwner } from "@/lib/api-helpers";
 import { storage } from "@/lib/storage";
+import { maybeSnapshotOnSave } from "@/lib/versions";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -33,6 +34,7 @@ export async function PATCH(req: Request, { params }: Params) {
     if (!doc) return Response.json({ error: "doc required" }, { status: 400 });
     if (docTooLarge(doc)) return Response.json({ error: "document too large" }, { status: 413 });
     await storage().updateSessionDoc(id, doc as never);
+    await maybeSnapshotOnSave(id, doc as never, "author");
     return Response.json({ ok: true });
   } catch (e) {
     return Response.json({ error: String(e) }, { status: 500 });
