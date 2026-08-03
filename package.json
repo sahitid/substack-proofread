@@ -10,19 +10,14 @@
   },
   "dependencies": {
     "@tiptap/core": "^3.29.2",
-    "@tiptap/extension-image": "^3.29.2",
     "@tiptap/extension-link": "^3.29.2",
-    "@tiptap/extension-list": "^3.29.2",
-    "@tiptap/extension-list-item": "^3.29.2",
-    "@tiptap/extension-ordered-list": "^3.29.2",
-    "@tiptap/extension-underline": "^3.29.2",
     "@tiptap/pm": "^3.29.2",
     "@tiptap/react": "^3.29.2",
     "@tiptap/starter-kit": "^3.29.2",
+    "@upstash/redis": "^1.38.1",
     "next": "16.2.12",
     "react": "19.2.4",
-    "react-dom": "19.2.4",
-    "tiptap-footnotes": "^3.0.1"
+    "react-dom": "19.2.4"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "^4",
