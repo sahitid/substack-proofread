@@ -23,9 +23,13 @@ so the document never leaves its native format, then writes it back via
 ## Setup
 
 1. `npm install`
-2. Create a Supabase project and run `supabase/migrations/0001_init.sql`.
-3. Copy `.env.example` → `.env.local` and fill in:
-   - `SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY`
+2. Pick a storage backend (the app auto-detects from env vars):
+   - **Upstash Redis** (recommended): add the Upstash integration from the
+     Vercel Marketplace — it injects `KV_REST_API_URL`/`KV_REST_API_TOKEN`.
+     No separate account needed.
+   - **Supabase**: create a project, run `supabase/migrations/0001_init.sql`,
+     set `SUPABASE_URL` + `SUPABASE_SERVICE_ROLE_KEY`.
+3. Copy `.env.example` → `.env.local` and fill in the rest:
    - `OWNER_PASSWORD` — your dashboard password
    - `COOKIE_ENCRYPTION_KEY` — `openssl rand -hex 32`
 4. `npm run dev`, sign in, open **Settings**, and paste your publication

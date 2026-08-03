@@ -11,10 +11,10 @@ type DraftRow = {
 
 type SessionRow = {
   id: string;
-  substack_draft_id: number;
-  share_token: string;
+  substackDraftId: number;
+  shareToken: string;
   status: string;
-  updated_at: string;
+  updatedAt: string;
 };
 
 export default function Dashboard() {
@@ -78,79 +78,105 @@ export default function Dashboard() {
     setTimeout(() => setCopied(null), 1500);
   };
 
-  if (error) return <main className="p-12 text-center text-red-600">{error}</main>;
-
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8">
-      <div className="mb-6 flex items-center justify-between">
-        <h1 className="text-2xl font-bold">✍️ Substack Proofread</h1>
-        <a href="/settings" className="text-sm text-gray-500 hover:underline">Settings</a>
-      </div>
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b border-[#e6e6e6] bg-white">
+        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
+          <span className="wordmark text-2xl">
+            Proofread<span className="dot">.</span>
+          </span>
+          <a href="/settings" className="text-sm text-[#6b6b6b] hover:text-[#1a1a1a]">
+            Settings
+          </a>
+        </div>
+      </header>
 
-      {!drafts ? (
-        <p className="text-gray-500">Loading your Substack drafts…</p>
-      ) : drafts.length === 0 ? (
-        <p className="text-gray-500">No drafts found on your publication.</p>
-      ) : (
-        <ul className="space-y-3">
-          {drafts.map((d) => {
-            const draftSessions = sessions.filter((s) => s.substack_draft_id === d.id);
-            return (
-              <li key={d.id} className="rounded-lg border border-gray-200 bg-white p-4 shadow-sm dark:border-gray-700 dark:bg-gray-900">
-                <div className="flex items-center justify-between gap-4">
-                  <div className="min-w-0">
-                    <p className="truncate font-semibold">{d.draft_title || "Untitled"}</p>
-                    {d.draft_subtitle && <p className="truncate text-sm text-gray-500">{d.draft_subtitle}</p>}
-                    {d.draft_updated_at && (
-                      <p className="text-xs text-gray-400">
-                        Updated {new Date(d.draft_updated_at).toLocaleString()}
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
+        <h1 className="mb-1 text-[15px] font-semibold uppercase tracking-wide text-[#9b9b9b]">Your drafts</h1>
+        <p className="mb-6 text-sm text-[#6b6b6b]">
+          Send a draft for proofreading to get a link your friends can suggest edits and comment on — then pull
+          everything back into Substack.
+        </p>
+
+        {error && <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
+
+        {!drafts && !error ? (
+          <p className="py-12 text-center text-[#9b9b9b]">Loading your Substack drafts…</p>
+        ) : drafts && drafts.length === 0 ? (
+          <p className="py-12 text-center text-[#9b9b9b]">No drafts found on your publication.</p>
+        ) : (
+          <ul className="divide-y divide-[#efefef]">
+            {(drafts ?? []).map((d) => {
+              const draftSessions = sessions.filter((s) => s.substackDraftId === d.id);
+              return (
+                <li key={d.id} className="py-5">
+                  <div className="flex items-start justify-between gap-4">
+                    <div className="min-w-0">
+                      <p
+                        className="truncate text-[19px] font-bold leading-snug"
+                        style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                      >
+                        {d.draft_title || "Untitled"}
                       </p>
-                    )}
+                      {d.draft_subtitle && <p className="mt-0.5 truncate text-sm text-[#6b6b6b]">{d.draft_subtitle}</p>}
+                      {d.draft_updated_at && (
+                        <p className="mt-1 text-xs text-[#9b9b9b]">
+                          Updated{" "}
+                          {new Date(d.draft_updated_at).toLocaleDateString(undefined, {
+                            month: "short",
+                            day: "numeric",
+                            hour: "numeric",
+                            minute: "2-digit",
+                          })}
+                        </p>
+                      )}
+                    </div>
+                    <button
+                      onClick={() => void createSession(d.id)}
+                      disabled={busyDraft === d.id}
+                      className="btn-orange shrink-0 px-4 py-2 text-sm"
+                    >
+                      {busyDraft === d.id ? "Creating…" : "Send for proofreading"}
+                    </button>
                   </div>
-                  <button
-                    onClick={() => void createSession(d.id)}
-                    disabled={busyDraft === d.id}
-                    className="shrink-0 rounded-md bg-orange-600 px-3 py-2 text-sm font-medium text-white hover:bg-orange-700 disabled:opacity-50"
-                  >
-                    {busyDraft === d.id ? "Creating…" : "Send for proofreading"}
-                  </button>
-                </div>
 
-                {draftSessions.length > 0 && (
-                  <ul className="mt-3 space-y-2 border-t border-gray-100 pt-3 dark:border-gray-800">
-                    {draftSessions.map((s) => (
-                      <li key={s.id} className="flex flex-wrap items-center gap-2 text-sm">
-                        <span
-                          className={
-                            "rounded px-2 py-0.5 text-xs " +
-                            (s.status === "open"
-                              ? "bg-blue-100 text-blue-700 dark:bg-blue-900 dark:text-blue-300"
-                              : "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300")
-                          }
+                  {draftSessions.length > 0 && (
+                    <ul className="mt-3 space-y-2">
+                      {draftSessions.map((s) => (
+                        <li
+                          key={s.id}
+                          className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg bg-[#fafafa] px-3 py-2 text-[13px]"
                         >
-                          {s.status === "open" ? "review open" : "pushed"}
-                        </span>
-                        <a href={`/review/${s.id}`} className="font-medium text-orange-700 hover:underline dark:text-orange-400">
-                          Review &amp; push back
-                        </a>
-                        <button onClick={() => copyLink(s.share_token)} className="text-gray-500 hover:underline">
-                          {copied === s.share_token ? "Copied!" : "Copy share link"}
-                        </button>
-                        <button onClick={() => void deleteSession(s.id)} className="text-gray-400 hover:text-red-600 hover:underline">
-                          Delete
-                        </button>
-                        <span className="text-xs text-gray-400">
-                          last activity {new Date(s.updated_at).toLocaleString()}
-                        </span>
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </li>
-            );
-          })}
-        </ul>
-      )}
-    </main>
+                          <span
+                            className={
+                              "rounded-full px-2 py-0.5 text-[11px] font-semibold " +
+                              (s.status === "open" ? "bg-[#fff0e8] text-[#d4551a]" : "bg-green-50 text-green-700")
+                            }
+                          >
+                            {s.status === "open" ? "REVIEW OPEN" : "PUSHED"}
+                          </span>
+                          <a href={`/review/${s.id}`} className="font-semibold text-[#1a1a1a] hover:underline">
+                            Review &amp; push back
+                          </a>
+                          <button onClick={() => copyLink(s.shareToken)} className="text-[#6b6b6b] hover:underline">
+                            {copied === s.shareToken ? "Copied!" : "Copy share link"}
+                          </button>
+                          <button onClick={() => void deleteSession(s.id)} className="text-[#9b9b9b] hover:text-red-600">
+                            Delete
+                          </button>
+                          <span className="ml-auto text-[11px] text-[#9b9b9b]">
+                            active {new Date(s.updatedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" })}
+                          </span>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        )}
+      </main>
+    </div>
   );
 }

@@ -50,69 +50,82 @@ export default function SettingsPage() {
   };
 
   return (
-    <main className="mx-auto max-w-2xl px-4 py-8">
-      <a href="/" className="text-sm text-gray-500 hover:underline">← Back</a>
-      <h1 className="mt-2 text-2xl font-bold">Settings</h1>
+    <div className="flex min-h-screen flex-col">
+      <header className="border-b border-[#e6e6e6] bg-white">
+        <div className="mx-auto flex h-14 max-w-2xl items-center justify-between px-4">
+          <a href="/" className="wordmark text-2xl">
+            Proofread<span className="dot">.</span>
+          </a>
+          <a href="/" className="text-sm text-[#6b6b6b] hover:text-[#1a1a1a]">
+            ← Drafts
+          </a>
+        </div>
+      </header>
 
-      {status?.configured && (
-        <p className="mt-3 rounded-md bg-gray-50 p-3 text-sm dark:bg-gray-800">
-          Connected to <strong>{status.subdomain}.substack.com</strong> —{" "}
-          {status.cookieOk ? (
-            <span className="text-green-700 dark:text-green-400">session cookie healthy ✓</span>
-          ) : (
-            <span className="text-red-600">session cookie expired — paste a fresh one below. ({status.error})</span>
-          )}
-        </p>
-      )}
+      <main className="mx-auto w-full max-w-2xl flex-1 px-4 py-8">
+        <h1 className="text-[15px] font-semibold uppercase tracking-wide text-[#9b9b9b]">Settings</h1>
 
-      <form onSubmit={save} className="mt-6 space-y-4">
-        <div>
-          <label className="block text-sm font-medium">Publication subdomain</label>
-          <div className="mt-1 flex items-center gap-1">
-            <input
-              value={subdomain}
-              onChange={(e) => setSubdomain(e.target.value)}
-              placeholder="yournewsletter"
-              required
-              className="w-56 rounded-md border border-gray-300 p-2 dark:border-gray-600 dark:bg-gray-800"
-            />
-            <span className="text-gray-500">.substack.com</span>
+        {status?.configured && (
+          <p className="mt-4 rounded-xl border border-[#e6e6e6] bg-[#fafafa] p-4 text-sm">
+            Connected to <strong>{status.subdomain}.substack.com</strong> —{" "}
+            {status.cookieOk ? (
+              <span className="font-medium text-green-700">session cookie healthy ✓</span>
+            ) : (
+              <span className="text-red-600">session cookie expired — paste a fresh one below. ({status.error})</span>
+            )}
+          </p>
+        )}
+
+        <form onSubmit={save} className="mt-6 space-y-6">
+          <div>
+            <label className="block text-sm font-semibold">Publication subdomain</label>
+            <div className="mt-1.5 flex items-center gap-1.5">
+              <input
+                value={subdomain}
+                onChange={(e) => setSubdomain(e.target.value)}
+                placeholder="yournewsletter"
+                required
+                className="w-56 rounded-lg border border-[#e6e6e6] px-3 py-2 outline-none focus:border-[#ff6719]"
+              />
+              <span className="text-[#6b6b6b]">.substack.com</span>
+            </div>
           </div>
-        </div>
 
-        <div>
-          <label className="block text-sm font-medium">Substack session cookie (connect.sid)</label>
-          <textarea
-            value={cookie}
-            onChange={(e) => setCookie(e.target.value)}
-            placeholder="s%3A..."
-            rows={3}
-            className="mt-1 w-full rounded-md border border-gray-300 p-2 font-mono text-xs dark:border-gray-600 dark:bg-gray-800"
-          />
-          <details className="mt-2 text-sm text-gray-600 dark:text-gray-300">
-            <summary className="cursor-pointer font-medium">How to copy it (~30 seconds)</summary>
-            <ol className="mt-2 list-decimal space-y-1 pl-5">
-              <li>Open <strong>substack.com</strong> in your browser while logged in.</li>
-              <li>Open DevTools (⌘⌥I) → <strong>Application</strong> tab → <strong>Cookies</strong> → https://substack.com.</li>
-              <li>Find the row named <code>connect.sid</code> and copy its <strong>Value</strong> (starts with <code>s%3A</code>).</li>
-              <li>Paste it above. It&apos;s stored encrypted and only ever used server-side.</li>
-            </ol>
-            <p className="mt-2 text-xs text-gray-500">
-              This cookie grants full access to your Substack account — that&apos;s why this app is
-              password-protected and single-owner. Substack expires it periodically; when drafts stop
-              loading, come back here and paste a fresh one.
-            </p>
-          </details>
-        </div>
+          <div>
+            <label className="block text-sm font-semibold">Substack session cookie (connect.sid)</label>
+            <textarea
+              value={cookie}
+              onChange={(e) => setCookie(e.target.value)}
+              placeholder="s%3A…"
+              rows={3}
+              className="mt-1.5 w-full rounded-lg border border-[#e6e6e6] p-3 font-mono text-xs outline-none focus:border-[#ff6719]"
+            />
+            <details className="mt-2 text-sm text-[#454545]">
+              <summary className="cursor-pointer font-medium">How to copy it (~30 seconds)</summary>
+              <ol className="mt-2 list-decimal space-y-1 pl-5">
+                <li>Open <strong>substack.com</strong> in your browser while logged in.</li>
+                <li>Open DevTools (⌘⌥I) → <strong>Application</strong> tab → <strong>Cookies</strong> → https://substack.com.</li>
+                <li>Find the row named <code>connect.sid</code> and copy its <strong>Value</strong> (starts with <code>s%3A</code>).</li>
+                <li>Paste it above. It&apos;s stored encrypted and only ever used server-side.</li>
+              </ol>
+              <p className="mt-2 text-xs text-[#9b9b9b]">
+                This cookie grants full access to your Substack account — that&apos;s why this app is password-protected
+                and single-owner. Substack expires it periodically; when drafts stop loading, come back here and paste a
+                fresh one.
+              </p>
+            </details>
+          </div>
 
-        <button
-          disabled={saving}
-          className="rounded-md bg-orange-600 px-4 py-2 font-medium text-white hover:bg-orange-700 disabled:opacity-50"
-        >
-          {saving ? "Verifying…" : "Save & verify"}
-        </button>
-        {message && <p className={"text-sm " + (message.includes("✓") ? "text-green-700" : "text-red-600")}>{message}</p>}
-      </form>
-    </main>
+          <div className="flex items-center gap-3">
+            <button disabled={saving} className="btn-orange px-5 py-2 text-sm">
+              {saving ? "Verifying…" : "Save & verify"}
+            </button>
+            {message && (
+              <p className={"text-sm " + (message.includes("✓") ? "text-green-700" : "text-red-600")}>{message}</p>
+            )}
+          </div>
+        </form>
+      </main>
+    </div>
   );
 }

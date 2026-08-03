@@ -1,7 +1,6 @@
 import { requireOwner, authErrorResponse } from "@/lib/auth";
-import { db, getSubstackConfig } from "@/lib/db";
+import { storage, getSubstackConfig } from "@/lib/storage";
 import { updateDraftBody } from "@/lib/substack/client";
-import type { PMNode } from "@/lib/editor/convert";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -10,17 +9,13 @@ export async function POST(_req: Request, { params }: Params) {
   try {
     await requireOwner();
     const { id } = await params;
-    const { data: session, error } = await db()
-      .from("review_sessions")
-      .select("substack_draft_id, original_doc")
-      .eq("id", id)
-      .single();
-    if (error) throw error;
+    const session = await storage().getSession(id);
+    if (!session) return Response.json({ error: "not found" }, { status: 404 });
 
     const cfg = await getSubstackConfig();
     if (!cfg) return Response.json({ error: "not configured" }, { status: 409 });
 
-    await updateDraftBody(cfg, session.substack_draft_id, session.original_doc as PMNode);
+    await updateDraftBody(cfg, session.substackDraftId, session.originalDoc);
     return Response.json({ ok: true });
   } catch (e) {
     return authErrorResponse(e) ?? Response.json({ error: String(e) }, { status: 500 });

@@ -1,21 +1,12 @@
-import { db } from "@/lib/db";
+import { randomUUID } from "crypto";
+import { storage } from "@/lib/storage";
 
 type Params = { params: Promise<{ token: string }> };
-
-async function sessionIdByToken(token: string): Promise<{ id: string; status: string } | null> {
-  const { data, error } = await db()
-    .from("review_sessions")
-    .select("id, status")
-    .eq("share_token", token)
-    .maybeSingle();
-  if (error) throw error;
-  return data;
-}
 
 export async function POST(req: Request, { params }: Params) {
   try {
     const { token } = await params;
-    const session = await sessionIdByToken(token);
+    const session = await storage().getSessionByToken(token);
     if (!session) return Response.json({ error: "not found" }, { status: 404 });
     if (session.status !== "open") return Response.json({ error: "review closed" }, { status: 409 });
 
@@ -24,13 +15,17 @@ export async function POST(req: Request, { params }: Params) {
       return Response.json({ error: "markId, author, body required" }, { status: 400 });
     }
 
-    const { data, error } = await db()
-      .from("comments")
-      .insert({ session_id: session.id, mark_id: markId, author_name: author.trim().slice(0, 60), body: body.trim().slice(0, 4000) })
-      .select("*")
-      .single();
-    if (error) throw error;
-    return Response.json({ comment: data });
+    const comment = {
+      id: randomUUID(),
+      sessionId: session.id,
+      markId,
+      authorName: author.trim().slice(0, 60),
+      body: body.trim().slice(0, 4000),
+      resolved: false,
+      createdAt: new Date().toISOString(),
+    };
+    await storage().addComment(comment);
+    return Response.json({ comment });
   } catch (e) {
     return Response.json({ error: String(e) }, { status: 500 });
   }
@@ -39,7 +34,7 @@ export async function POST(req: Request, { params }: Params) {
 export async function PATCH(req: Request, { params }: Params) {
   try {
     const { token } = await params;
-    const session = await sessionIdByToken(token);
+    const session = await storage().getSessionByToken(token);
     if (!session) return Response.json({ error: "not found" }, { status: 404 });
 
     const { commentId, resolved } = (await req.json()) as { commentId?: string; resolved?: boolean };
@@ -47,12 +42,7 @@ export async function PATCH(req: Request, { params }: Params) {
       return Response.json({ error: "commentId and resolved required" }, { status: 400 });
     }
 
-    const { error } = await db()
-      .from("comments")
-      .update({ resolved })
-      .eq("id", commentId)
-      .eq("session_id", session.id);
-    if (error) throw error;
+    await storage().setCommentResolved(session.id, commentId, resolved);
     return Response.json({ ok: true });
   } catch (e) {
     return Response.json({ error: String(e) }, { status: 500 });

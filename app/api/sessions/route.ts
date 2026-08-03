@@ -1,6 +1,6 @@
-import { randomBytes } from "crypto";
+import { randomBytes, randomUUID } from "crypto";
 import { requireOwner, authErrorResponse } from "@/lib/auth";
-import { db, getSubstackConfig } from "@/lib/db";
+import { storage, getSubstackConfig } from "@/lib/storage";
 import { getDraft, parseDraftBody } from "@/lib/substack/client";
 import { toEditorDoc } from "@/lib/editor/convert";
 
@@ -16,23 +16,19 @@ export async function POST(req: Request) {
 
     const draft = await getDraft(cfg, draftId);
     const substackDoc = parseDraftBody(draft);
-    const editorDoc = toEditorDoc(substackDoc);
+    const id = randomUUID();
     const shareToken = randomBytes(24).toString("base64url");
 
-    const { data, error } = await db()
-      .from("review_sessions")
-      .insert({
-        substack_draft_id: draftId,
-        draft_title: draft.draft_title,
-        share_token: shareToken,
-        doc: editorDoc,
-        original_doc: substackDoc,
-      })
-      .select("id, share_token")
-      .single();
-    if (error) throw error;
+    await storage().createSession({
+      id,
+      substackDraftId: draftId,
+      draftTitle: draft.draft_title,
+      shareToken,
+      doc: toEditorDoc(substackDoc),
+      originalDoc: substackDoc,
+    });
 
-    return Response.json({ id: data.id, shareToken: data.share_token });
+    return Response.json({ id, shareToken });
   } catch (e) {
     return authErrorResponse(e) ?? Response.json({ error: String(e) }, { status: 500 });
   }

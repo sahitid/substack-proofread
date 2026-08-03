@@ -1,5 +1,5 @@
 import { requireOwner, authErrorResponse } from "@/lib/auth";
-import { db, getSubstackConfig } from "@/lib/db";
+import { storage, getSubstackConfig } from "@/lib/storage";
 import { updateDraftBody, uploadImage } from "@/lib/substack/client";
 import { fromEditorDoc, hasUnresolvedSuggestions, type PMNode } from "@/lib/editor/convert";
 
@@ -31,7 +31,10 @@ function isSubstackHosted(src: string): boolean {
 }
 
 /** Substack silently strips foreign image URLs — re-host them first. */
-async function rehostForeignImages(node: PMNode, cfg: NonNullable<Awaited<ReturnType<typeof getSubstackConfig>>>): Promise<void> {
+async function rehostForeignImages(
+  node: PMNode,
+  cfg: NonNullable<Awaited<ReturnType<typeof getSubstackConfig>>>,
+): Promise<void> {
   if (node.type === "image2" && node.attrs?.src && typeof node.attrs.src === "string" && !isSubstackHosted(node.attrs.src)) {
     const res = await fetch(node.attrs.src);
     if (!res.ok) throw new Error(`could not fetch image for re-hosting: ${node.attrs.src}`);
@@ -49,10 +52,10 @@ export async function POST(req: Request, { params }: Params) {
     const { id } = await params;
     const { force } = (await req.json().catch(() => ({}))) as { force?: boolean };
 
-    const { data: session, error } = await db().from("review_sessions").select("*").eq("id", id).single();
-    if (error) throw error;
+    const session = await storage().getSession(id);
+    if (!session) return Response.json({ error: "not found" }, { status: 404 });
 
-    let editorDoc = session.doc as PMNode;
+    let editorDoc = session.doc;
     if (hasUnresolvedSuggestions(editorDoc)) {
       if (!force) {
         return Response.json(
@@ -63,18 +66,14 @@ export async function POST(req: Request, { params }: Params) {
       editorDoc = acceptAll(editorDoc)!;
     }
 
-    const substackDoc = fromEditorDoc(editorDoc, session.original_doc as PMNode);
+    const substackDoc = fromEditorDoc(editorDoc, session.originalDoc);
 
     const cfg = await getSubstackConfig();
     if (!cfg) return Response.json({ error: "not configured" }, { status: 409 });
 
     await rehostForeignImages(substackDoc, cfg);
-    await updateDraftBody(cfg, session.substack_draft_id, substackDoc);
-
-    await db()
-      .from("review_sessions")
-      .update({ status: "pushed", pushed_at: new Date().toISOString() })
-      .eq("id", id);
+    await updateDraftBody(cfg, session.substackDraftId, substackDoc);
+    await storage().markSessionPushed(id);
 
     return Response.json({ ok: true });
   } catch (e) {

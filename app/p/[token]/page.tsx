@@ -32,40 +32,59 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
 
   if (error) {
     return (
-      <main className="mx-auto max-w-lg p-12 text-center">
-        <h1 className="text-xl font-bold">Link not found</h1>
-        <p className="mt-2 text-gray-500">This proofread link is invalid or has been reset. Ask the author for a fresh one.</p>
+      <main className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
+        <span className="wordmark text-3xl">
+          Proofread<span className="dot">.</span>
+        </span>
+        <h1 className="mt-6 text-xl font-bold">Link not found</h1>
+        <p className="mt-2 max-w-sm text-[#6b6b6b]">
+          This proofread link is invalid or has been reset. Ask the author for a fresh one.
+        </p>
       </main>
     );
   }
-  if (!data) return <main className="p-12 text-center text-gray-500">Loading draft…</main>;
+  if (!data) {
+    return (
+      <main className="flex min-h-screen items-center justify-center text-[#9b9b9b]">Opening the draft…</main>
+    );
+  }
 
   if (!confirmedName) {
     return (
-      <main className="mx-auto max-w-md p-12">
-        <h1 className="text-2xl font-bold">You&apos;ve been asked to proofread</h1>
-        <p className="mt-1 text-gray-600 dark:text-gray-300">&ldquo;{data.title ?? "Untitled draft"}&rdquo;</p>
-        <p className="mt-4 text-sm text-gray-500">What should your suggestions and comments be signed as?</p>
-        <form
-          className="mt-2 flex gap-2"
-          onSubmit={(e) => {
-            e.preventDefault();
-            if (!name.trim()) return;
-            localStorage.setItem("sp_guest_name", name.trim());
-            setConfirmedName(name.trim());
-          }}
-        >
-          <input
-            autoFocus
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            placeholder="Your name"
-            className="flex-1 rounded-md border border-gray-300 p-2 dark:border-gray-600 dark:bg-gray-800"
-          />
-          <button className="rounded-md bg-amber-500 px-4 py-2 font-medium text-white hover:bg-amber-600">
-            Start
-          </button>
-        </form>
+      <main className="flex min-h-screen flex-col items-center justify-center px-4">
+        <div className="w-full max-w-md text-center">
+          <span className="wordmark text-3xl">
+            Proofread<span className="dot">.</span>
+          </span>
+          <h1 className="mt-8 text-2xl font-bold" style={{ fontFamily: "var(--font-serif), Georgia, serif" }}>
+            You&apos;ve been asked to proofread
+          </h1>
+          <p
+            className="mt-2 text-lg italic text-[#454545]"
+            style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+          >
+            &ldquo;{data.title ?? "Untitled draft"}&rdquo;
+          </p>
+          <p className="mt-6 text-sm text-[#6b6b6b]">What should your suggestions and comments be signed as?</p>
+          <form
+            className="mx-auto mt-3 flex max-w-xs gap-2"
+            onSubmit={(e) => {
+              e.preventDefault();
+              if (!name.trim()) return;
+              localStorage.setItem("sp_guest_name", name.trim());
+              setConfirmedName(name.trim());
+            }}
+          >
+            <input
+              autoFocus
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              placeholder="Your name"
+              className="min-w-0 flex-1 rounded-full border border-[#e6e6e6] px-4 py-2 outline-none focus:border-[#ff6719]"
+            />
+            <button className="btn-orange px-5 py-2">Start</button>
+          </form>
+        </div>
       </main>
     );
   }

@@ -7,11 +7,11 @@ import type { PMNode } from "@/lib/editor/convert";
 
 export type CommentRow = {
   id: string;
-  mark_id: string;
-  author_name: string;
+  markId: string;
+  authorName: string;
   body: string;
   resolved: boolean;
-  created_at: string;
+  createdAt: string;
 };
 
 type Props = {
@@ -25,7 +25,7 @@ type Props = {
   onSaveDoc: (doc: PMNode) => Promise<void>;
   onAddComment: (markId: string, body: string) => Promise<CommentRow | null>;
   onResolveComment: (commentId: string, resolved: boolean) => Promise<void>;
-  /** Owner-only footer actions (push button etc.) rendered under the toolbar. */
+  /** Owner-only strip rendered under the top bar (push button etc.). */
   ownerActions?: (editor: Editor) => React.ReactNode;
 };
 
@@ -108,7 +108,6 @@ export default function ReviewEditor({
 
   const cancelComment = useCallback(() => {
     if (editor && activeMarkId) {
-      // Remove the orphan mark we just applied.
       editor.chain().focus().extendMarkRange("comment").unsetMark("comment").run();
     }
     setActiveMarkId(null);
@@ -130,34 +129,47 @@ export default function ReviewEditor({
     [onResolveComment],
   );
 
-  if (!editor) return <div className="p-8 text-gray-500">Loading editor…</div>;
+  if (!editor) {
+    return (
+      <div className="flex flex-1 items-center justify-center p-16 text-[15px] text-[#6b6b6b]">
+        Opening the draft…
+      </div>
+    );
+  }
 
   const openComments = comments.filter((c) => !c.resolved);
   const resolvedComments = comments.filter((c) => c.resolved);
 
+  const saveLabel =
+    saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : saveState === "error" ? "Save failed" : "Editing…";
+
   return (
-    <div className="mx-auto flex max-w-6xl gap-6 px-4 py-6">
-      <div className="min-w-0 flex-1">
-        <div className="sticky top-0 z-10 mb-4 flex flex-wrap items-center gap-2 rounded-lg border border-gray-200 bg-white/95 p-2 shadow-sm backdrop-blur dark:border-gray-700 dark:bg-gray-900/95">
-          <span className="truncate px-2 font-semibold">{title ?? "Untitled draft"}</span>
+    <div className="flex min-h-screen flex-col">
+      {/* Top bar */}
+      <header className="sticky top-0 z-20 border-b border-[#e6e6e6] bg-white/95 backdrop-blur">
+        <div className="mx-auto flex h-14 max-w-5xl items-center gap-3 px-4">
+          <span className="wordmark text-xl">
+            Proofread<span className="dot">.</span>
+          </span>
+          <span className="hidden truncate text-sm text-[#6b6b6b] sm:block">{title ?? "Untitled draft"}</span>
           <span
             className={
-              "rounded px-2 py-0.5 text-xs " +
-              (saveState === "saved"
-                ? "bg-green-100 text-green-700 dark:bg-green-900 dark:text-green-300"
-                : saveState === "error"
-                  ? "bg-red-100 text-red-700 dark:bg-red-900 dark:text-red-300"
-                  : "bg-yellow-100 text-yellow-700 dark:bg-yellow-900 dark:text-yellow-300")
+              "ml-1 flex items-center gap-1.5 text-xs " +
+              (saveState === "error" ? "text-red-600" : "text-[#9b9b9b]")
             }
           >
-            {saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : saveState === "error" ? "Save failed — retrying on next edit" : "Unsaved"}
+            <span
+              className={
+                "inline-block h-1.5 w-1.5 rounded-full " +
+                (saveState === "saved" ? "bg-green-500" : saveState === "error" ? "bg-red-500" : "bg-amber-400")
+              }
+            />
+            {saveLabel}
           </span>
+
           <div className="ml-auto flex items-center gap-2">
             {!readOnly && (
-              <button
-                onClick={startComment}
-                className="rounded-md bg-amber-500 px-3 py-1.5 text-sm font-medium text-white hover:bg-amber-600"
-              >
+              <button onClick={startComment} className="btn-ghost px-4 py-1.5 text-sm">
                 💬 Comment
               </button>
             )}
@@ -165,122 +177,131 @@ export default function ReviewEditor({
               <>
                 <button
                   onClick={() => editor.commands.acceptChange()}
-                  className="rounded-md bg-green-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-green-700"
+                  className="btn-ghost px-3 py-1.5 text-sm !text-green-700"
                   title="Accept the suggestion at the cursor"
                 >
                   ✓ Accept
                 </button>
                 <button
                   onClick={() => editor.commands.rejectChange()}
-                  className="rounded-md bg-red-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-red-700"
+                  className="btn-ghost px-3 py-1.5 text-sm !text-red-700"
                   title="Reject the suggestion at the cursor"
                 >
                   ✗ Reject
                 </button>
-                <button
-                  onClick={() => editor.commands.acceptAllChanges()}
-                  className="rounded-md border border-green-600 px-3 py-1.5 text-sm font-medium text-green-700 hover:bg-green-50 dark:text-green-400"
-                >
+                <button onClick={() => editor.commands.acceptAllChanges()} className="btn-ghost px-3 py-1.5 text-sm">
                   Accept all
                 </button>
-                <button
-                  onClick={() => editor.commands.rejectAllChanges()}
-                  className="rounded-md border border-red-600 px-3 py-1.5 text-sm font-medium text-red-700 hover:bg-red-50 dark:text-red-400"
-                >
+                <button onClick={() => editor.commands.rejectAllChanges()} className="btn-ghost px-3 py-1.5 text-sm">
                   Reject all
                 </button>
               </>
             )}
           </div>
         </div>
+        {ownerActions && <div className="border-t border-[#f0f0f0]">{ownerActions(editor)}</div>}
+      </header>
 
-        {role === "guest" && !readOnly && (
-          <p className="mb-4 rounded-md bg-blue-50 p-3 text-sm text-blue-800 dark:bg-blue-950 dark:text-blue-200">
-            You&apos;re in <strong>suggestion mode</strong> — your edits show as tracked changes for{" "}
-            the author to accept or reject. Select text and hit 💬 to leave a comment. Everything
-            saves automatically.
+      {/* Guest hint */}
+      {role === "guest" && !readOnly && (
+        <div className="border-b border-[#ffe1d1] bg-[#fff7f2]">
+          <p className="mx-auto max-w-[680px] px-4 py-2.5 text-[13px] leading-snug text-[#8a4a22]">
+            You&apos;re suggesting as <strong>{userName}</strong> — edits appear as tracked changes for the author to
+            accept or reject. Select text and hit 💬 to comment. Everything saves automatically.
           </p>
-        )}
+        </div>
+      )}
 
-        {activeMarkId && (
-          <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3 dark:border-amber-700 dark:bg-amber-950">
+      {/* Comment composer */}
+      {activeMarkId && (
+        <div className="border-b border-[#e6e6e6] bg-[#fffaf7]">
+          <div className="mx-auto max-w-[680px] px-4 py-3">
             <textarea
               autoFocus
               value={draftComment}
               onChange={(e) => setDraftComment(e.target.value)}
               placeholder="Write your comment…"
-              className="w-full rounded-md border border-gray-300 bg-white p-2 text-sm dark:border-gray-600 dark:bg-gray-800"
+              className="w-full rounded-lg border border-[#e6e6e6] bg-white p-3 text-sm outline-none focus:border-[#ff6719]"
               rows={2}
             />
             <div className="mt-2 flex gap-2">
-              <button onClick={submitComment} className="rounded-md bg-amber-500 px-3 py-1 text-sm font-medium text-white hover:bg-amber-600">
-                Add comment
+              <button onClick={submitComment} className="btn-orange px-4 py-1.5 text-sm">
+                Comment
               </button>
-              <button onClick={cancelComment} className="rounded-md px-3 py-1 text-sm text-gray-600 hover:bg-gray-100 dark:text-gray-300">
+              <button onClick={cancelComment} className="btn-ghost px-4 py-1.5 text-sm">
                 Cancel
               </button>
             </div>
           </div>
-        )}
-
-        {ownerActions?.(editor)}
-
-        <div className="prose-container rounded-lg border border-gray-200 bg-white p-6 shadow-sm dark:border-gray-700 dark:bg-gray-900">
-          <EditorContent editor={editor} />
         </div>
-      </div>
+      )}
 
-      <aside className="w-72 shrink-0">
-        <h3 className="mb-2 text-sm font-semibold text-gray-500 dark:text-gray-400">
-          Comments ({openComments.length})
-        </h3>
-        <div className="space-y-2">
-          {openComments.length === 0 && (
-            <p className="text-sm text-gray-400">No comments yet.</p>
-          )}
-          {openComments.map((c) => (
-            <div
-              key={c.id}
-              className="cursor-pointer rounded-lg border border-gray-200 bg-white p-3 text-sm shadow-sm hover:border-amber-400 dark:border-gray-700 dark:bg-gray-900"
-              onClick={() => jumpToMark(c.mark_id)}
-            >
-              <div className="mb-1 flex items-center justify-between">
-                <span className="font-semibold">{c.author_name}</span>
-                <button
-                  onClick={(e) => {
-                    e.stopPropagation();
-                    void resolve(c.id, true);
-                  }}
-                  className="text-xs text-green-600 hover:underline"
+      {/* Post + comments rail */}
+      <div className="mx-auto w-full max-w-6xl flex-1 px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
+        <main className="mx-auto w-full max-w-[680px] py-10">
+          <h1
+            className="mb-8 text-[32px] font-bold leading-tight tracking-tight"
+            style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+          >
+            {title ?? "Untitled draft"}
+          </h1>
+          <div className="prose-container pb-24">
+            <EditorContent editor={editor} />
+          </div>
+        </main>
+
+        <aside className="pb-16 lg:pt-10">
+          <div className="lg:sticky lg:top-20">
+            <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
+              Comments{openComments.length > 0 ? ` (${openComments.length})` : ""}
+            </h3>
+            <div className="space-y-2.5">
+              {openComments.length === 0 && <p className="text-sm text-[#b5b5b5]">No comments yet.</p>}
+              {openComments.map((c) => (
+                <div
+                  key={c.id}
+                  className="cursor-pointer rounded-xl border border-[#e6e6e6] bg-white p-3.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:border-[#ffb48a]"
+                  onClick={() => jumpToMark(c.markId)}
                 >
-                  Resolve
-                </button>
-              </div>
-              <p className="whitespace-pre-wrap text-gray-700 dark:text-gray-300">{c.body}</p>
-            </div>
-          ))}
-          {resolvedComments.length > 0 && (
-            <details className="pt-2">
-              <summary className="cursor-pointer text-xs text-gray-400">
-                {resolvedComments.length} resolved
-              </summary>
-              <div className="mt-2 space-y-2 opacity-60">
-                {resolvedComments.map((c) => (
-                  <div key={c.id} className="rounded-lg border border-gray-200 p-3 text-sm dark:border-gray-700">
-                    <div className="flex items-center justify-between">
-                      <span className="font-semibold">{c.author_name}</span>
-                      <button onClick={() => void resolve(c.id, false)} className="text-xs text-gray-500 hover:underline">
-                        Reopen
-                      </button>
-                    </div>
-                    <p className="line-through">{c.body}</p>
+                  <div className="mb-1 flex items-center justify-between">
+                    <span className="font-semibold">{c.authorName}</span>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        void resolve(c.id, true);
+                      }}
+                      className="text-xs font-medium text-[#ff6719] hover:underline"
+                    >
+                      Resolve
+                    </button>
                   </div>
-                ))}
-              </div>
-            </details>
-          )}
-        </div>
-      </aside>
+                  <p className="whitespace-pre-wrap leading-snug text-[#454545]">{c.body}</p>
+                </div>
+              ))}
+              {resolvedComments.length > 0 && (
+                <details className="pt-2">
+                  <summary className="cursor-pointer text-xs text-[#9b9b9b]">
+                    {resolvedComments.length} resolved
+                  </summary>
+                  <div className="mt-2 space-y-2 opacity-60">
+                    {resolvedComments.map((c) => (
+                      <div key={c.id} className="rounded-xl border border-[#eee] p-3.5 text-sm">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold">{c.authorName}</span>
+                          <button onClick={() => void resolve(c.id, false)} className="text-xs text-[#9b9b9b] hover:underline">
+                            Reopen
+                          </button>
+                        </div>
+                        <p className="text-[#9b9b9b] line-through">{c.body}</p>
+                      </div>
+                    ))}
+                  </div>
+                </details>
+              )}
+            </div>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

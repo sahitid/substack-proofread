@@ -60,10 +60,10 @@ export default function DevEditorPage() {
 
   return (
     <div>
-      <div className="mx-auto max-w-6xl px-4 pt-4">
+      <div className="fixed right-4 top-16 z-50">
         <button
           onClick={() => setRole(role === "guest" ? "owner" : "guest")}
-          className="rounded-md border px-3 py-1 text-sm"
+          className="btn-ghost bg-white px-3 py-1.5 text-sm shadow-md"
         >
           Viewing as: {role} (click to switch)
         </button>
@@ -81,11 +81,11 @@ export default function DevEditorPage() {
         onAddComment={async (markId, body) => {
           const row: CommentRow = {
             id: crypto.randomUUID(),
-            mark_id: markId,
-            author_name: role === "guest" ? "Friend" : "Author",
+            markId,
+            authorName: role === "guest" ? "Friend" : "Author",
             body,
             resolved: false,
-            created_at: new Date().toISOString(),
+            createdAt: new Date().toISOString(),
           };
           console.log("comment", row);
           return row;

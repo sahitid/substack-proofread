@@ -6,11 +6,11 @@ import type { PMNode } from "@/lib/editor/convert";
 
 type SessionRow = {
   id: string;
-  draft_title: string | null;
+  draftTitle: string | null;
   doc: PMNode;
   status: string;
-  share_token: string;
-  substack_draft_id: number;
+  shareToken: string;
+  substackDraftId: number;
 };
 
 export default function OwnerReviewPage({ params }: { params: Promise<{ id: string }> }) {
@@ -38,8 +38,10 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
       .catch((e) => setError(String(e)));
   }, [id]);
 
-  if (error) return <main className="p-12 text-center text-red-600">{error}</main>;
-  if (!session || !comments) return <main className="p-12 text-center text-gray-500">Loading…</main>;
+  if (error) return <main className="flex min-h-screen items-center justify-center text-red-600">{error}</main>;
+  if (!session || !comments) {
+    return <main className="flex min-h-screen items-center justify-center text-[#9b9b9b]">Opening the draft…</main>;
+  }
 
   const saveDoc = async (doc: PMNode) => {
     const r = await fetch(`/api/sessions/${id}`, {
@@ -75,70 +77,66 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
   };
 
   return (
-    <div>
-      <div className="mx-auto max-w-6xl px-4 pt-4">
-        <a href="/" className="text-sm text-gray-500 hover:underline">← Back to drafts</a>
-      </div>
-      <ReviewEditor
-        initialDoc={session.doc}
-        title={session.draft_title}
-        comments={comments}
-        userName="Author"
-        role="owner"
-        readOnly={session.status !== "open"}
-        onSaveDoc={saveDoc}
-        onAddComment={async (markId, body) => {
-          const r = await fetch(`/api/p/${session.share_token}/comments`, {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ markId, author: "Author", body }),
-          });
-          if (!r.ok) return null;
-          return (await r.json()).comment as CommentRow;
-        }}
-        onResolveComment={async (commentId, resolved) => {
-          await fetch(`/api/p/${session.share_token}/comments`, {
-            method: "PATCH",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ commentId, resolved }),
-          });
-        }}
-        ownerActions={(editor) => (
-          <div className="mb-4 flex flex-wrap items-center gap-3 rounded-lg border border-gray-200 bg-gray-50 p-3 dark:border-gray-700 dark:bg-gray-800">
-            {session.status === "pushed" ? (
-              <span className="text-sm font-medium text-green-700 dark:text-green-400">
-                ✓ Pushed back to Substack
-              </span>
-            ) : pushState === "done" ? (
-              <span className="text-sm font-medium text-green-700 dark:text-green-400">
-                ✓ Pushed! Open the draft on Substack to verify, then publish from there.
-              </span>
-            ) : (
-              <>
-                <button
-                  onClick={() => void push(editor, false)}
-                  disabled={pushState === "pushing"}
-                  className="rounded-md bg-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-700 disabled:opacity-50"
-                >
-                  {pushState === "pushing" ? "Pushing…" : "⬆ Push to Substack draft"}
+    <ReviewEditor
+      initialDoc={session.doc}
+      title={session.draftTitle}
+      comments={comments}
+      userName="Author"
+      role="owner"
+      readOnly={session.status !== "open"}
+      onSaveDoc={saveDoc}
+      onAddComment={async (markId, body) => {
+        const r = await fetch(`/api/p/${session.shareToken}/comments`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ markId, author: "Author", body }),
+        });
+        if (!r.ok) return null;
+        return (await r.json()).comment as CommentRow;
+      }}
+      onResolveComment={async (commentId, resolved) => {
+        await fetch(`/api/p/${session.shareToken}/comments`, {
+          method: "PATCH",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ commentId, resolved }),
+        });
+      }}
+      ownerActions={(editor) => (
+        <div className="mx-auto flex h-12 max-w-5xl flex-wrap items-center gap-3 px-4 text-sm">
+          <a href="/" className="text-[#6b6b6b] hover:text-[#1a1a1a]">
+            ← Drafts
+          </a>
+          {session.status === "pushed" ? (
+            <span className="font-medium text-green-700">✓ Pushed back to Substack</span>
+          ) : pushState === "done" ? (
+            <span className="font-medium text-green-700">
+              ✓ Pushed! Open the draft on Substack to verify, then publish from there.
+            </span>
+          ) : (
+            <>
+              <button
+                onClick={() => void push(editor, false)}
+                disabled={pushState === "pushing"}
+                className="btn-orange px-4 py-1.5"
+              >
+                {pushState === "pushing" ? "Pushing…" : "⬆ Push to Substack"}
+              </button>
+              {pushState === "error" && pushError?.includes("unresolved") && (
+                <button onClick={() => void push(editor, true)} className="btn-ghost px-3 py-1.5 !text-[#d4551a]">
+                  Accept remaining &amp; push anyway
                 </button>
-                {pushState === "error" && pushError?.includes("unresolved") && (
-                  <button
-                    onClick={() => void push(editor, true)}
-                    className="rounded-md border border-orange-600 px-3 py-2 text-sm font-medium text-orange-700 hover:bg-orange-50 dark:text-orange-400"
-                  >
-                    Accept remaining &amp; push anyway
-                  </button>
-                )}
-                {pushError && <span className="text-sm text-red-600">{pushError}</span>}
-                <span className="ml-auto text-xs text-gray-500">
-                  Share link: <code className="select-all">{`${typeof window !== "undefined" ? window.location.origin : ""}/p/${session.share_token}`}</code>
-                </span>
-              </>
-            )}
-          </div>
-        )}
-      />
-    </div>
+              )}
+              {pushError && <span className="text-red-600">{pushError}</span>}
+              <span className="ml-auto hidden text-xs text-[#9b9b9b] md:block">
+                Share link:{" "}
+                <code className="select-all rounded bg-[#f5f5f5] px-1.5 py-0.5">
+                  {`${typeof window !== "undefined" ? window.location.origin : ""}/p/${session.shareToken}`}
+                </code>
+              </span>
+            </>
+          )}
+        </div>
+      )}
+    />
   );
 }
