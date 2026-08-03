@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from "react";
 import Demo from "@/components/Demo";
+import Features from "@/components/Features";
 import Logo from "@/components/Logo";
 import {
   clearConnection,
@@ -143,6 +144,8 @@ function Landing({ onConnected }: { onConnected: (c: Connection) => void }) {
       </section>
 
       <Demo />
+
+      <Features />
 
       <section className="mx-auto max-w-md pb-20">
         <form onSubmit={connect} className="rounded-2xl border border-[#e6e6e6] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">

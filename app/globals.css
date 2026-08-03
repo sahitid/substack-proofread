@@ -456,3 +456,243 @@ body {
   .demo-comment { opacity: 1; transform: none; }
   .demo-done { display: none; }
 }
+
+/* ── Feature showcase vignettes (CSS-only loops) ─────────────── */
+
+.f-stage {
+  position: relative;
+  height: 118px;
+  border-radius: 12px;
+  border: 1px solid #f0f0f0;
+  background: #fcfcfc;
+  padding: 12px 14px;
+  overflow: hidden;
+  font-size: 13px;
+}
+.f-serif {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 15px;
+  color: #1a1a1a;
+  margin: 0;
+}
+.f-name { font-weight: 700; margin-right: 4px; }
+
+/* 1 ─ tracked suggestions */
+.f-del,
+.f-ins {
+  display: inline-block;
+  vertical-align: bottom;
+  overflow: hidden;
+  white-space: nowrap;
+  border-radius: 2px;
+}
+.f-del {
+  color: #b3372c;
+  background: rgba(220, 68, 51, 0.12);
+  text-decoration: line-through;
+  text-decoration-color: rgba(220, 68, 51, 0.75);
+  max-width: 11ch;
+  animation: f-del 7s infinite;
+}
+.f-ins {
+  color: #0e7a3c;
+  background: rgba(22, 163, 74, 0.14);
+  text-decoration: underline;
+  text-decoration-color: rgba(22, 163, 74, 0.6);
+  text-underline-offset: 3px;
+  max-width: 0;
+  animation: f-ins 7s infinite;
+}
+@keyframes f-del {
+  0%, 20% { max-width: 11ch; opacity: 1; }
+  45%, 80% { max-width: 0; opacity: 0; }
+  100% { max-width: 11ch; opacity: 1; }
+}
+@keyframes f-ins {
+  0%, 25% { max-width: 0; }
+  50%, 85% { max-width: 14ch; }
+  100% { max-width: 0; }
+}
+.f-acceptrow { display: flex; gap: 6px; margin-top: 12px; }
+.f-minibtn {
+  border-radius: 7px;
+  background: #f2f2f2;
+  padding: 3px 9px;
+  font-size: 11px;
+  font-weight: 600;
+  color: #454545;
+}
+.f-minibtn-accept {
+  color: #0e7a3c;
+  animation: f-accept 7s infinite;
+}
+@keyframes f-accept {
+  0%, 30% { background: #f2f2f2; transform: scale(1); }
+  36%, 42% { background: rgba(22, 163, 74, 0.18); transform: scale(1.06); }
+  48%, 100% { background: #f2f2f2; transform: scale(1); }
+}
+
+/* 2 ─ comments & replies */
+.f-comment {
+  border: 1px solid var(--hairline);
+  border-radius: 10px;
+  background: #fff;
+  padding: 8px 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+}
+.f-comment p { margin: 0; color: #454545; }
+.f-reply {
+  border-left: 2px solid #f0d5c4;
+  margin-top: 6px;
+  padding-left: 8px;
+  opacity: 0;
+  animation: f-reply 6.5s infinite;
+}
+@keyframes f-reply {
+  0%, 25% { opacity: 0; transform: translateY(4px); }
+  35%, 100% { opacity: 1; transform: translateY(0); }
+}
+.f-resolve {
+  display: inline-block;
+  margin-top: 6px;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--substack-orange);
+  opacity: 0;
+  animation: f-resolve 6.5s infinite;
+}
+@keyframes f-resolve {
+  0%, 55% { opacity: 0; }
+  65%, 90% { opacity: 1; }
+  100% { opacity: 0; }
+}
+
+/* 3 ─ presence */
+.f-presence { display: flex; gap: 6px; margin-bottom: 10px; }
+.f-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  border-radius: 9999px;
+  background: #fff0e8;
+  color: #d4551a;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+}
+.f-dot {
+  width: 5px; height: 5px; border-radius: 9999px;
+  background: var(--substack-orange);
+  animation: f-pulse 1.6s infinite;
+}
+@keyframes f-pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+.f-chip-2 { opacity: 0; animation: f-chip2 8s infinite; }
+@keyframes f-chip2 {
+  0%, 35% { opacity: 0; transform: translateX(-6px); }
+  45%, 100% { opacity: 1; transform: translateX(0); }
+}
+.f-typing { overflow: hidden; white-space: nowrap; }
+.f-caret {
+  display: inline-block;
+  width: 2px; height: 1em;
+  background: var(--substack-orange);
+  vertical-align: text-bottom;
+  margin-left: 1px;
+  animation: f-pulse 1s infinite;
+}
+
+/* 4 ─ version history */
+.f-versions { margin: 0; padding: 0; list-style: none; }
+.f-v {
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 5px 8px; border-radius: 8px; color: #454545;
+}
+.f-v em { font-style: normal; font-size: 11px; color: #9b9b9b; }
+.f-v-1 { animation: f-vrow 7.5s infinite; }
+.f-v-2 { animation: f-vrow 7.5s infinite 0.4s; }
+.f-v-3 { animation: f-vrow 7.5s infinite 0.8s; }
+@keyframes f-vrow {
+  0%, 4% { background: transparent; }
+  8%, 14% { background: #fff0e8; }
+  18%, 100% { background: transparent; }
+}
+.f-restore {
+  border-radius: 7px; background: #f2f2f2; padding: 2px 8px;
+  font-size: 11px; font-weight: 600;
+  animation: f-restore 7.5s infinite;
+}
+@keyframes f-restore {
+  0%, 55% { background: #f2f2f2; color: #454545; }
+  62%, 75% { background: var(--substack-orange); color: #fff; }
+  82%, 100% { background: #f2f2f2; color: #454545; }
+}
+
+/* 5 ─ edit modes */
+.f-mode { display: flex; align-items: center; gap: 8px; font-size: 11.5px; font-weight: 600; }
+.f-mode-a { animation: f-fadea 7s infinite; }
+.f-mode-b { animation: f-fadeb 7s infinite; }
+@keyframes f-fadea { 0%, 40% { color: #1a1a1a; } 50%, 90% { color: #b5b5b5; } 100% { color: #1a1a1a; } }
+@keyframes f-fadeb { 0%, 40% { color: #b5b5b5; } 50%, 90% { color: #1a1a1a; } 100% { color: #b5b5b5; } }
+.f-switch {
+  position: relative; width: 30px; height: 17px; border-radius: 9999px;
+  background: #e6e6e6; flex-shrink: 0;
+}
+.f-knob {
+  position: absolute; top: 2px; left: 2px; width: 13px; height: 13px;
+  border-radius: 9999px; background: #fff;
+  box-shadow: 0 1px 3px rgba(0,0,0,0.25);
+  animation: f-knob 7s infinite;
+}
+@keyframes f-knob {
+  0%, 40% { transform: translateX(0); }
+  50%, 90% { transform: translateX(13px); }
+  100% { transform: translateX(0); }
+}
+.f-switch { animation: f-track 7s infinite; }
+@keyframes f-track {
+  0%, 40% { background: #e6e6e6; }
+  50%, 90% { background: var(--substack-orange); }
+  100% { background: #e6e6e6; }
+}
+.f-lock {
+  margin-top: 12px;
+  border-radius: 8px;
+  background: #fffbeb;
+  border: 1px solid #fde68a;
+  color: #92400e;
+  font-size: 11.5px;
+  padding: 5px 9px;
+  opacity: 0;
+  animation: f-lock 7s infinite;
+}
+@keyframes f-lock {
+  0%, 48% { opacity: 0; transform: translateY(4px); }
+  58%, 90% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; }
+}
+
+/* 6 ─ lossless checklist */
+.f-check { margin: 0; padding: 0; list-style: none; color: #454545; }
+.f-c { display: flex; justify-content: space-between; padding: 3px 2px; }
+.f-c b { color: #0e7a3c; opacity: 0; }
+.f-fnum { color: var(--substack-orange); font-weight: 700; }
+.f-c-1 b { animation: f-tick 6s infinite 0.2s; }
+.f-c-2 b { animation: f-tick 6s infinite 0.9s; }
+.f-c-3 b { animation: f-tick 6s infinite 1.6s; }
+.f-c-4 b { animation: f-tick 6s infinite 2.3s; }
+@keyframes f-tick {
+  0% { opacity: 0; transform: scale(0.6); }
+  8%, 82% { opacity: 1; transform: scale(1); }
+  92%, 100% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .f-del, .f-ins, .f-minibtn-accept, .f-reply, .f-resolve, .f-chip-2, .f-dot,
+  .f-caret, .f-v-1, .f-v-2, .f-v-3, .f-restore, .f-mode-a, .f-mode-b,
+  .f-knob, .f-switch, .f-lock, .f-c b {
+    animation: none;
+  }
+  .f-ins { max-width: 14ch; }
+  .f-reply, .f-resolve, .f-chip-2, .f-lock { opacity: 1; transform: none; }
+  .f-c b { opacity: 1; }
+}
