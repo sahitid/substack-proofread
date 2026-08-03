@@ -22,7 +22,7 @@ function Ex({ size = 13 }: { size?: number }) {
 
 function Card({ title, blurb, children }: { title: string; blurb: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col rounded-2xl border border-[#e6e6e6] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+    <div className="flex flex-col rounded-2xl border border-[#e7ddcf] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
       <div className="f-stage">{children}</div>
       <p className="mt-3 font-semibold">{title}</p>
       <p className="mt-1 text-sm leading-snug text-[#6b6b6b]">{blurb}</p>

@@ -1,12 +1,14 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
+  --background: #faf6ef;
   --foreground: #1a1a1a;
   --substack-orange: #ff6719;
   --substack-orange-dark: #e85d17;
   --ink-muted: #6b6b6b;
-  --hairline: #e6e6e6;
+  --hairline: #e7ddcf;
+  --curtain: #241812;
+  --paper: #ffffff;
 }
 
 @theme inline {
@@ -32,22 +34,27 @@ body {
 .btn-orange {
   background: var(--substack-orange);
   color: #fff;
-  border-radius: 10px;
+  border-radius: 9999px;
   font-weight: 600;
-  transition: background 120ms ease;
+  transition: background 120ms ease, transform 120ms ease, box-shadow 120ms ease;
 }
-.btn-orange:hover { background: var(--substack-orange-dark); }
-.btn-orange:disabled { opacity: 0.5; }
+.btn-orange:hover {
+  background: var(--substack-orange-dark);
+  transform: translateY(-1px);
+  box-shadow: 0 4px 14px rgba(255, 103, 25, 0.35);
+}
+.btn-orange:active { transform: translateY(0); box-shadow: none; }
+.btn-orange:disabled { opacity: 0.5; transform: none; box-shadow: none; }
 
 .btn-ghost {
-  border: 1px solid transparent;
-  border-radius: 10px;
+  border: 1px solid var(--hairline);
+  border-radius: 9999px;
   font-weight: 500;
   color: var(--foreground);
-  background: #f2f2f2;
-  transition: background 120ms ease;
+  background: #fff;
+  transition: background 120ms ease, border-color 120ms ease;
 }
-.btn-ghost:hover { background: #e9e9e9; }
+.btn-ghost:hover { background: #f6f0e7; border-color: #d8cbb8; }
 
 .wordmark {
   font-family: var(--font-serif), Georgia, serif;
@@ -712,3 +719,47 @@ body {
 .f-minibtn { display: inline-flex; align-items: center; gap: 4px; }
 .f-resolve { display: inline-flex; align-items: center; gap: 3px; }
 .f-c b { display: inline-flex; align-items: center; }
+
+/* ── ReadMe-style curtain hero + warm paper surfaces ─────────── */
+
+.curtain {
+  background:
+    radial-gradient(90% 60% at 50% 0%, rgba(255, 103, 25, 0.16), transparent 60%),
+    var(--curtain);
+  color: #f7f1e8;
+}
+.curtain-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid rgba(247, 241, 232, 0.25);
+  border-radius: 9999px;
+  padding: 5px 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: #f0d9c8;
+  background: rgba(255, 255, 255, 0.05);
+}
+.curtain-badge .dot {
+  width: 6px; height: 6px; border-radius: 9999px;
+  background: var(--substack-orange);
+}
+.curtain .demo-caption { color: #b9a795; }
+.curtain .demo-card { border-color: rgba(36, 24, 18, 0.4); box-shadow: 0 18px 50px rgba(0, 0, 0, 0.4); }
+
+/* Hand-drawn marker underline for the key word in the headline */
+.doodle {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 120 12' preserveAspectRatio='none'%3E%3Cpath d='M3 9 C 30 3.5, 62 3, 117 7.5' fill='none' stroke='%23FF6719' stroke-width='5' stroke-linecap='round'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: 0 100%;
+  background-size: 100% 0.16em;
+  padding-bottom: 0.12em;
+}
+
+/* The editor's post renders as a white sheet on the warm desk */
+.sheet {
+  background: var(--paper);
+  border: 1px solid var(--hairline);
+  border-radius: 18px;
+  box-shadow: 0 2px 6px rgba(93, 64, 28, 0.05), 0 14px 40px rgba(93, 64, 28, 0.07);
+}

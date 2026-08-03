@@ -61,9 +61,28 @@ const STEPS = [
   },
 ];
 
+export function DemoSteps() {
+  return (
+    <div className="mx-auto grid max-w-2xl gap-4 text-sm sm:grid-cols-3">
+      {STEPS.map((s, i) => (
+        <div key={s.title} className="rounded-xl border border-[#e7ddcf] bg-white p-4">
+          <div className="flex items-center gap-2">
+            <StepIcon kind={s.kind} />
+            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ff6719] text-xs font-bold text-white">
+              {i + 1}
+            </span>
+          </div>
+          <p className="mt-2 font-semibold">{s.title}</p>
+          <p className="mt-1 text-[#6b6b6b]">{s.body}</p>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export default function Demo() {
   return (
-    <section className="pb-14">
+    <section>
       <div className="demo mx-auto max-w-2xl">
         <div className="demo-card">
           {/* Window chrome, mirroring the real editor's top bar */}
@@ -107,21 +126,6 @@ export default function Demo() {
           <span className="demo-legend demo-legend-del" /> suggested deletion
           <span className="demo-legend demo-legend-com" /> comment
         </p>
-      </div>
-
-      <div className="mx-auto mt-12 grid max-w-2xl gap-4 text-sm sm:grid-cols-3">
-        {STEPS.map((s, i) => (
-          <div key={s.title} className="rounded-xl border border-[#e6e6e6] p-4">
-            <div className="flex items-center gap-2">
-              <StepIcon kind={s.kind} />
-              <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ff6719] text-xs font-bold text-white">
-                {i + 1}
-              </span>
-            </div>
-            <p className="mt-2 font-semibold">{s.title}</p>
-            <p className="mt-1 text-[#6b6b6b]">{s.body}</p>
-          </div>
-        ))}
       </div>
     </section>
   );

@@ -287,7 +287,7 @@ export default function ReviewEditor({
   return (
     <div className="flex min-h-screen flex-col">
       {/* Top bar — Substack editor layout: back + Saved left, primary action right */}
-      <header className="sticky top-0 z-20 border-b border-[#e6e6e6] bg-white/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-[#e7ddcf] bg-[#faf6ef]/95 backdrop-blur">
         <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
           {backHref ? (
             <a
@@ -302,7 +302,7 @@ export default function ReviewEditor({
           )}
           <span
             className={
-              "flex items-center gap-1.5 rounded-full border border-[#e6e6e6] px-2.5 py-1 text-xs font-medium " +
+              "flex items-center gap-1.5 rounded-full border border-[#e7ddcf] px-2.5 py-1 text-xs font-medium " +
               (saveState === "error" ? "text-red-600" : "text-[#6b6b6b]")
             }
           >
@@ -337,7 +337,7 @@ export default function ReviewEditor({
 
         {/* Formatting toolbar */}
         {!readOnly && (
-          <div className="border-t border-[#f0f0f0]">
+          <div className="border-t border-[#f0e9dd]">
             <Toolbar
               editor={editor}
               extra={
@@ -405,15 +405,17 @@ export default function ReviewEditor({
 
       {/* Post + comments rail */}
       <div className="mx-auto w-full max-w-6xl flex-1 px-4 lg:grid lg:grid-cols-[minmax(0,1fr)_300px] lg:gap-10">
-        <main className="mx-auto w-full max-w-[680px] py-10">
-          <h1
-            className="mb-8 text-[32px] font-bold leading-tight tracking-tight"
-            style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
-          >
-            {title ?? "Untitled draft"}
-          </h1>
-          <div className="prose-container pb-24">
-            <EditorContent editor={editor} />
+        <main className="mx-auto w-full max-w-[720px] py-8">
+          <div className="sheet px-6 py-10 sm:px-10">
+            <h1
+              className="mb-8 text-[32px] font-bold leading-tight tracking-tight"
+              style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+            >
+              {title ?? "Untitled draft"}
+            </h1>
+            <div className="prose-container pb-10">
+              <EditorContent editor={editor} />
+            </div>
           </div>
         </main>
 
@@ -445,7 +447,7 @@ export default function ReviewEditor({
                     if (e.key === "Escape") cancelComment();
                   }}
                   placeholder="Write your comment…"
-                  className="w-full rounded-lg border border-[#e6e6e6] bg-white p-2.5 text-sm outline-none focus:border-[#ff6719]"
+                  className="w-full rounded-lg border border-[#e7ddcf] bg-white p-2.5 text-sm outline-none focus:border-[#ff6719]"
                   rows={3}
                 />
                 <div className="mt-2 flex gap-2">
@@ -467,7 +469,7 @@ export default function ReviewEditor({
               {openComments.map((c) => (
                 <div
                   key={c.id}
-                  className="cursor-pointer rounded-xl border border-[#e6e6e6] bg-white p-3.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:border-[#ffb48a]"
+                  className="cursor-pointer rounded-xl border border-[#e7ddcf] bg-white p-3.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:border-[#ffb48a]"
                   onClick={() => jumpToMark(c.markId)}
                 >
                   <div className="mb-1 flex items-center justify-between">
@@ -485,7 +487,7 @@ export default function ReviewEditor({
                   <p className="whitespace-pre-wrap leading-snug text-[#454545]">{c.body}</p>
 
                   {repliesFor(c.id).length > 0 && (
-                    <div className="mt-2 space-y-2 border-l-2 border-[#f0f0f0] pl-3">
+                    <div className="mt-2 space-y-2 border-l-2 border-[#f0e9dd] pl-3">
                       {repliesFor(c.id).map((r) => (
                         <div key={r.id}>
                           <span className="text-xs font-semibold">{r.authorName}</span>
@@ -510,7 +512,7 @@ export default function ReviewEditor({
                           }}
                           placeholder="Reply…"
                           rows={2}
-                          className="w-full rounded-lg border border-[#e6e6e6] p-2 text-[13px] outline-none focus:border-[#ff6719]"
+                          className="w-full rounded-lg border border-[#e7ddcf] p-2 text-[13px] outline-none focus:border-[#ff6719]"
                         />
                         <div className="mt-1 flex gap-2">
                           <button onClick={() => void submitReply(c)} className="btn-orange px-3 py-1 text-xs">

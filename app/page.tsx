@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import Demo from "@/components/Demo";
+import Demo, { DemoSteps } from "@/components/Demo";
 import Features from "@/components/Features";
 import Logo from "@/components/Logo";
 import {
@@ -92,7 +92,7 @@ export default function Home() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b border-[#e6e6e6] bg-white">
+      <header className="border-b border-[#e7ddcf] bg-white">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
           {/* The logo always goes home to the landing page, staying logged in. */}
           <button
@@ -147,7 +147,7 @@ export default function Home() {
         <Workspace conn={conn!} />
       )}
 
-      <footer className="border-t border-[#efefef] py-6 text-center text-sm text-[#9b9b9b]">
+      <footer className="border-t border-[#efe7da] py-6 text-center text-sm text-[#9b9b9b]">
         made with <span className="mx-0.5">🧡</span> by a{" "}
         <a
           href="https://sahiti.dev"
@@ -201,32 +201,40 @@ function Landing({
   };
 
   return (
-    <main className="mx-auto w-full max-w-3xl flex-1 px-4">
-      <section className="py-16 text-center">
+    <main className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-4">
+      {/* Dark curtain hero, ReadMe-style: the product floats inside it */}
+      <section className="curtain mt-3 rounded-[28px] px-4 pb-12 pt-14 text-center sm:px-10 sm:pb-16">
         <h1
-          className="mx-auto max-w-xl text-[32px] font-bold leading-[1.1] tracking-tight sm:text-[44px]"
+          className="mx-auto max-w-2xl text-[34px] font-bold leading-[1.12] tracking-tight text-[#fdf9f2] sm:text-[52px]"
           style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
         >
-          Get your Substack draft proofread.
+          Get your Substack draft <span className="doodle">proofread</span>.
         </h1>
-        <p className="mx-auto mt-4 max-w-md text-lg text-[#454545]">
-          Share a link. Friends suggest edits and leave comments, just like Google Docs. Pull it all back
-          into Substack with footnotes, headers, and images intact.
+        <p className="mx-auto mt-5 max-w-md text-lg leading-relaxed text-[#cdbdac]">
+          Share a link. Friends suggest edits and leave comments, just like Google Docs. Pull it all
+          back into Substack with footnotes, headers, and images intact.
         </p>
         {connectedAs ? (
-          <button onClick={onBackToDrafts} className="btn-orange mt-6 px-5 py-2.5">
+          <button onClick={onBackToDrafts} className="btn-orange mt-7 px-6 py-2.5">
             Go to your drafts
           </button>
         ) : (
-          <a href="#connect" className="btn-orange mt-6 inline-block px-5 py-2.5">
+          <a href="#connect" className="btn-orange mt-7 inline-block px-6 py-2.5">
             Log in with Substack
           </a>
         )}
+
+        <div className="mt-12 text-left">
+          <Demo />
+        </div>
       </section>
 
-      <Demo />
+      <div className="mx-auto max-w-3xl">
+        <section className="py-14">
+          <DemoSteps />
+        </section>
 
-      <Features />
+        <Features />
 
       <section id="connect" className="mx-auto max-w-md scroll-mt-20 pb-20">
         {connectedAs ? (
@@ -239,7 +247,7 @@ function Landing({
             </button>
           </div>
         ) : (
-        <form onSubmit={connect} className="rounded-2xl border border-[#e6e6e6] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+        <form onSubmit={connect} className="rounded-2xl border border-[#e7ddcf] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
           <p className="font-semibold">Log in with Substack</p>
           <p className="mt-1 text-sm text-[#6b6b6b]">
             No account to create. Your publication plus your Substack session is all we need.
@@ -250,7 +258,7 @@ function Landing({
               onChange={(e) => setSubdomain(e.target.value)}
               placeholder="yournewsletter"
               required
-              className="min-w-0 flex-1 rounded-lg border border-[#e6e6e6] px-3 py-2 outline-none focus:border-[#ff6719]"
+              className="min-w-0 flex-1 rounded-lg border border-[#e7ddcf] px-3 py-2 outline-none focus:border-[#ff6719]"
             />
             <span className="text-sm text-[#6b6b6b]">.substack.com</span>
           </div>
@@ -260,7 +268,7 @@ function Landing({
             placeholder="substack.sid cookie value (starts with s%3A…)"
             required
             rows={2}
-            className="mt-2 w-full rounded-lg border border-[#e6e6e6] p-3 font-mono text-xs outline-none focus:border-[#ff6719]"
+            className="mt-2 w-full rounded-lg border border-[#e7ddcf] p-3 font-mono text-xs outline-none focus:border-[#ff6719]"
           />
           <button disabled={busy} className="btn-orange mt-3 w-full py-2.5">
             {busy ? "Logging in…" : "Log in"}
@@ -278,7 +286,7 @@ function Landing({
               </li>
             </ol>
           </details>
-          <p className="mt-3 border-t border-[#f0f0f0] pt-3 text-xs leading-relaxed text-[#9b9b9b]">
+          <p className="mt-3 border-t border-[#f0e9dd] pt-3 text-xs leading-relaxed text-[#9b9b9b]">
             🔒 Your cookie is saved only in this browser and sent per-request to fetch or update your drafts.
             Our servers never store it. This uses Substack&apos;s unofficial API, which works today but could
             break if Substack changes things.
@@ -286,6 +294,7 @@ function Landing({
         </form>
         )}
       </section>
+      </div>
     </main>
   );
 }
@@ -459,7 +468,7 @@ function Workspace({ conn }: { conn: Connection }) {
                         "rounded-xl border p-4 transition-colors " +
                         (s
                           ? "border-[#ffb48a] bg-[#fffaf7] shadow-[0_1px_6px_rgba(255,103,25,0.08)]"
-                          : "border-[#e6e6e6] hover:border-[#d8d8d8]") +
+                          : "border-[#e7ddcf] hover:border-[#d8cbb8]") +
                         (view === "tiles"
                           ? " flex flex-col gap-3"
                           : " flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between")
@@ -527,7 +536,7 @@ function Workspace({ conn }: { conn: Connection }) {
                     Already live. Proofreading only works on unpublished drafts, so edits can never touch a published
                     post by accident.
                   </p>
-                  <ul className="mt-2 divide-y divide-[#efefef]">
+                  <ul className="mt-2 divide-y divide-[#efe7da]">
                     {published.map((d) => (
                       <li key={d.id} className="py-4 opacity-80">
                         <div className="flex flex-wrap items-center gap-2">

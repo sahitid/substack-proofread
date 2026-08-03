@@ -77,7 +77,7 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your name"
-              className="min-w-0 flex-1 rounded-full border border-[#e6e6e6] px-4 py-2 outline-none focus:border-[#ff6719]"
+              className="min-w-0 flex-1 rounded-full border border-[#e7ddcf] px-4 py-2 outline-none focus:border-[#ff6719]"
             />
             <button className="btn-orange px-5 py-2">Start</button>
           </form>

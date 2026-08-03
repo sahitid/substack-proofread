@@ -156,7 +156,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
       {showHistory && (
         <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/20 p-4 pt-24" onClick={() => setShowHistory(false)}>
           <div
-            className="w-full max-w-md rounded-2xl border border-[#e6e6e6] bg-white p-5 shadow-xl"
+            className="w-full max-w-md rounded-2xl border border-[#e7ddcf] bg-white p-5 shadow-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
@@ -188,7 +188,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
                 ))}
               </ul>
             )}
-            <p className="mt-3 border-t border-[#f0f0f0] pt-3 text-xs text-[#9b9b9b]">
+            <p className="mt-3 border-t border-[#f0e9dd] pt-3 text-xs text-[#9b9b9b]">
               Snapshots are taken when a session starts, about every 10 minutes while someone edits, before every
               push, and before every restore.
             </p>

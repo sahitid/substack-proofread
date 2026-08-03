@@ -165,7 +165,7 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
         </button>
         {styleOpen && (
-          <div className="absolute left-0 top-9 z-30 w-44 rounded-xl border border-[#e6e6e6] bg-white py-1 shadow-lg">
+          <div className="absolute left-0 top-9 z-30 w-44 rounded-xl border border-[#e7ddcf] bg-white py-1 shadow-lg">
             {STYLES.map((s) => (
               <button
                 key={s.value}
