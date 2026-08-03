@@ -34,8 +34,7 @@ export default function Features() {
   return (
     <section className="pb-16">
       <h2
-        className="mb-2 text-center text-[26px] font-bold tracking-tight"
-        style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+        className="font-serif-post mb-2 text-center text-[26px] font-bold tracking-tight"
       >
         Everything a second pair of eyes needs.
       </h2>

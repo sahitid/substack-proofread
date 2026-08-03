@@ -191,7 +191,7 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
         <span className="font-bold">B</span>
       </ToolButton>
       <ToolButton title="Italic" active={editor.isActive("italic")} onClick={() => editor.chain().focus().toggleMark("italic").run()}>
-        <span className="italic" style={{ fontFamily: "var(--font-serif), Georgia, serif" }}>I</span>
+        <span className="font-serif-post italic">I</span>
       </ToolButton>
       <ToolButton title="Strikethrough" active={editor.isActive("strike")} onClick={() => editor.chain().focus().toggleMark("strike").run()}>
         <span className="line-through">S</span>
@@ -209,7 +209,7 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></svg>
       </ToolButton>
       <ToolButton title="Insert footnote" onClick={insertFootnote}>
-        <span className="text-[13px]" style={{ fontFamily: "var(--font-serif), Georgia, serif" }}>
+        <span className="font-serif-post text-[13px]">
           x<sup className="text-[9px] font-bold text-[#d4551a]">1</sup>
         </span>
       </ToolButton>

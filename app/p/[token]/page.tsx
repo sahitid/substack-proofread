@@ -53,12 +53,11 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
       <main className="flex min-h-screen flex-col items-center justify-center px-4">
         <div className="flex w-full max-w-md flex-col items-center text-center">
           <Logo size={34} textClassName="text-3xl" />
-          <h1 className="mt-8 text-2xl font-bold" style={{ fontFamily: "var(--font-serif), Georgia, serif" }}>
+          <h1 className="font-serif-post mt-8 text-2xl font-bold">
             You&apos;ve been asked to proofread
           </h1>
           <p
-            className="mt-2 text-lg italic text-[#454545]"
-            style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+            className="font-serif-post mt-2 text-lg italic text-[#454545]"
           >
             &ldquo;{data.title ?? "Untitled draft"}&rdquo;
           </p>

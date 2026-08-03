@@ -205,8 +205,7 @@ function Landing({
       {/* Dark curtain hero, ReadMe-style: the product floats inside it */}
       <section className="curtain mt-3 rounded-[28px] px-4 pb-12 pt-14 text-center sm:px-10 sm:pb-16">
         <h1
-          className="mx-auto max-w-2xl text-[34px] font-bold leading-[1.12] tracking-tight text-[#fdf9f2] sm:text-[52px]"
-          style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+          className="font-serif-post mx-auto max-w-2xl text-[34px] font-bold leading-[1.12] tracking-tight text-[#fdf9f2] sm:text-[52px]"
         >
           Get your Substack draft <span className="doodle">proofread</span>.
         </h1>
@@ -432,8 +431,7 @@ function Workspace({ conn }: { conn: Connection }) {
             <>
               <div className="mb-1 flex items-end justify-between gap-4 border-b border-[#e7ddcf] pb-3">
                 <h2
-                  className="text-[30px] font-bold leading-none tracking-tight"
-                  style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                  className="font-serif-post text-[30px] font-bold leading-none tracking-tight"
                 >
                   Your <em className="font-normal italic">drafts</em>
                   {unpublished.length > 0 && (
@@ -488,8 +486,7 @@ function Workspace({ conn }: { conn: Connection }) {
                     >
                       <div className="mb-2">{s ? <ActiveChip s={s} /> : <DraftBadges d={d} />}</div>
                       <p
-                        className="line-clamp-2 text-[19px] font-bold leading-snug"
-                        style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                        className="font-serif-post line-clamp-2 text-[19px] font-bold leading-snug"
                         title={d.draft_title || "Untitled"}
                       >
                         {d.draft_title || "Untitled"}
@@ -514,8 +511,7 @@ function Workspace({ conn }: { conn: Connection }) {
                       <div className="min-w-0 flex-1">
                         <div className="flex min-w-0 items-center gap-2">
                           <p
-                            className="min-w-0 truncate text-[19px] font-bold leading-snug"
-                            style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                            className="font-serif-post min-w-0 truncate text-[19px] font-bold leading-snug"
                             title={d.draft_title || "Untitled"}
                           >
                             {d.draft_title || "Untitled"}
@@ -534,8 +530,7 @@ function Workspace({ conn }: { conn: Connection }) {
               {orphanSessions.length > 0 && (
                 <section className="mt-10">
                   <h2
-                    className="mb-3 border-b border-[#e7ddcf] pb-3 text-[22px] font-bold leading-none tracking-tight"
-                    style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                    className="font-serif-post mb-3 border-b border-[#e7ddcf] pb-3 text-[22px] font-bold leading-none tracking-tight"
                   >
                     Sessions for <em className="font-normal italic">older drafts</em>
                   </h2>
@@ -547,8 +542,7 @@ function Workspace({ conn }: { conn: Connection }) {
                       >
                         <ActiveChip s={s} />
                         <span
-                          className="min-w-0 flex-1 truncate font-bold"
-                          style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                          className="font-serif-post min-w-0 flex-1 truncate font-bold"
                         >
                           {s.title || "Untitled"}
                         </span>
@@ -570,8 +564,7 @@ function Workspace({ conn }: { conn: Connection }) {
               {published.length > 0 && (
                 <details className="mt-10">
                   <summary
-                    className="cursor-pointer border-b border-[#e7ddcf] pb-3 text-[22px] font-bold leading-none tracking-tight marker:text-[#c9b9a4]"
-                    style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                    className="font-serif-post cursor-pointer border-b border-[#e7ddcf] pb-3 text-[22px] font-bold leading-none tracking-tight marker:text-[#c9b9a4]"
                   >
                     Already <em className="font-normal italic">published</em>
                     <span className="ml-2 align-middle text-sm font-normal not-italic text-[#9b9b9b]">
@@ -587,8 +580,7 @@ function Workspace({ conn }: { conn: Connection }) {
                       <li key={d.id} className="py-4 opacity-80">
                         <div className="flex flex-wrap items-center gap-2">
                           <p
-                            className="truncate text-[17px] font-bold leading-snug"
-                            style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                            className="font-serif-post truncate text-[17px] font-bold leading-snug"
                           >
                             {d.draft_title || "Untitled"}
                           </p>

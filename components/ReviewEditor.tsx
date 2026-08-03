@@ -408,8 +408,7 @@ export default function ReviewEditor({
         <main className="mx-auto w-full max-w-[720px] py-8">
           <div className="sheet px-6 py-10 sm:px-10">
             <h1
-              className="mb-8 text-[32px] font-bold leading-tight tracking-tight"
-              style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+              className="font-serif-post mb-8 text-[32px] font-bold leading-tight tracking-tight"
             >
               {title ?? "Untitled draft"}
             </h1>
