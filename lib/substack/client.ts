@@ -100,8 +100,27 @@ function asDraftArray(payload: unknown): DraftSummary[] {
   );
 }
 
-export async function listDrafts(cfg: SubstackConfig, limit = 25): Promise<DraftSummary[]> {
-  return asDraftArray(await request<unknown>(cfg, `/drafts?limit=${limit}`));
+/** Substack rejects limit values above 25, so page in chunks of 25. */
+const DRAFTS_PAGE_SIZE = 25;
+
+export async function listDrafts(cfg: SubstackConfig, limit = DRAFTS_PAGE_SIZE): Promise<DraftSummary[]> {
+  const all: DraftSummary[] = [];
+  for (let offset = 0; all.length < limit; offset += DRAFTS_PAGE_SIZE) {
+    let page: DraftSummary[];
+    try {
+      page = asDraftArray(
+        await request<unknown>(cfg, `/drafts?limit=${DRAFTS_PAGE_SIZE}${offset ? `&offset=${offset}` : ""}`),
+      );
+    } catch (e) {
+      // The first page must succeed; later pages are best-effort in case
+      // this account's API version dislikes the offset param.
+      if (offset === 0) throw e;
+      break;
+    }
+    all.push(...page);
+    if (page.length < DRAFTS_PAGE_SIZE) break;
+  }
+  return all.slice(0, limit);
 }
 
 export async function getDraft(cfg: SubstackConfig, id: number): Promise<Draft> {
