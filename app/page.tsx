@@ -34,7 +34,7 @@ const shortDate = (iso: string | null) =>
 
 function DraftBadges({ d }: { d: DraftRow }) {
   return (
-    <span className="flex flex-wrap items-center gap-1.5">
+    <span className="flex shrink-0 items-center gap-1.5">
       {d.is_published ? (
         <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700">
           PUBLISHED{shortDate(d.post_date ?? d.email_sent_at) ? ` · ${shortDate(d.post_date ?? d.email_sent_at)}` : ""}
@@ -273,7 +273,7 @@ function Workspace({ conn }: { conn: Connection }) {
   const sessionForDraft = (draftId: number) => sessions.find((s) => s.draftId === draftId);
 
   const DraftActions = ({ d, s }: { d: DraftRow; s: MySession | undefined }) => (
-    <div className="flex shrink-0 flex-wrap items-center gap-2">
+    <div className="flex shrink-0 items-center gap-2">
       {s ? (
         <>
           <a href={`/review/${s.id}#${s.ownerToken}`} className="btn-orange px-4 py-2 text-sm">
@@ -284,10 +284,10 @@ function Workspace({ conn }: { conn: Connection }) {
           </button>
           <button
             onClick={() => void deleteSession(s)}
-            className="btn-ghost px-2.5 py-2 text-sm !text-[#9b9b9b] hover:!text-red-600"
-            title="Delete this review session"
+            className="btn-ghost px-3 py-2 text-sm !text-red-600 hover:!bg-red-50"
+            title="Delete this review session; the share link stops working"
           >
-            ✕
+            Delete
           </button>
         </>
       ) : (
@@ -304,7 +304,7 @@ function Workspace({ conn }: { conn: Connection }) {
 
   const ActiveChip = ({ s }: { s: MySession }) => (
     <span
-      className="flex items-center gap-1.5 rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]"
+      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]"
       title="Friends with the link can suggest edits right now"
     >
       <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6719]" />
@@ -365,14 +365,15 @@ function Workspace({ conn }: { conn: Connection }) {
                         (s
                           ? "border-[#ffb48a] bg-[#fffaf7] shadow-[0_1px_6px_rgba(255,103,25,0.08)]"
                           : "border-[#e6e6e6] hover:border-[#d8d8d8]") +
-                        (view === "tiles" ? " flex flex-col gap-3" : " flex flex-wrap items-center justify-between gap-3")
+                        (view === "tiles" ? " flex flex-col gap-3" : " flex items-center justify-between gap-3")
                       }
                     >
-                      <div className="min-w-0">
-                        <div className="flex flex-wrap items-center gap-2">
+                      <div className="min-w-0 flex-1">
+                        <div className="flex min-w-0 items-center gap-2">
                           <p
-                            className="truncate text-[18px] font-bold leading-snug"
+                            className="min-w-0 truncate text-[18px] font-bold leading-snug"
                             style={{ fontFamily: "var(--font-serif), Georgia, serif" }}
+                            title={d.draft_title || "Untitled"}
                           >
                             {d.draft_title || "Untitled"}
                           </p>
