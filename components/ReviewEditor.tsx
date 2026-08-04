@@ -5,7 +5,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import Logo from "@/components/Logo";
 import { toast } from "@/components/Toast";
 import Toolbar from "@/components/Toolbar";
-import { editorExtensions } from "@/lib/editor/extensions";
+import { generateHTML } from "@tiptap/core";
+import { editorExtensions, schemaExtensions } from "@/lib/editor/extensions";
+import { finalizeForPreview, reviewerHue, reviewerNames, reviewerStyles, suggestionRanges } from "@/lib/editor/review-utils";
 import type { PMNode } from "@/lib/editor/convert";
 
 export type CommentRow = {
@@ -214,12 +216,26 @@ export default function ReviewEditor({
   const railRef = useRef<HTMLDivElement | null>(null);
   const composerRef = useRef<HTMLDivElement | null>(null);
   const [composerOffset, setComposerOffset] = useState(0);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [doneMarked, setDoneMarked] = useState(false);
+  const [cardTops, setCardTops] = useState<Record<string, number>>({});
+  const [railHeight, setRailHeight] = useState<number | null>(null);
+  const cardRefs = useRef<Record<string, HTMLDivElement | null>>({});
+  const topBlockRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (shareToken) setDoneMarked(localStorage.getItem(`sp_done_${shareToken}`) === "1");
+  }, [shareToken]);
 
   const startComment = useCallback(() => {
     if (!editor) return;
     const { from, to } = editor.state.selection;
     if (from === to) {
-      toast("Select some text to comment on first.");
+      // Nothing selected: open a general (unanchored) comment instead.
+      setComposerOffset(0);
+      setActiveMarkId(`general:${crypto.randomUUID()}`);
+      setDraftComment("");
+      requestAnimationFrame(() => composerRef.current?.scrollIntoView({ behavior: "smooth", block: "center" }));
       return;
     }
     // In one-editor-at-a-time mode the doc is read-only for watchers, but
@@ -253,7 +269,7 @@ export default function ReviewEditor({
   }, [editor, activeMarkId, draftComment, onAddComment, onSaveDoc]);
 
   const cancelComment = useCallback(() => {
-    if (editor && activeMarkId) {
+    if (editor && activeMarkId && !activeMarkId.startsWith("general:")) {
       editor.chain().focus().extendMarkRange("comment").unsetMark("comment").run();
     }
     setActiveMarkId(null);
@@ -289,6 +305,75 @@ export default function ReviewEditor({
     [replyText, onAddComment],
   );
 
+  const gotoSuggestion = useCallback(
+    (dir: 1 | -1) => {
+      if (!editor) return;
+      const ranges = suggestionRanges(editor);
+      if (ranges.length === 0) {
+        toast("No suggestions in the draft.");
+        return;
+      }
+      const pos = editor.state.selection.from;
+      const target =
+        dir === 1
+          ? (ranges.find((r) => r.from > pos) ?? ranges[0])
+          : ([...ranges].reverse().find((r) => r.from < pos - 1) ?? ranges[ranges.length - 1]);
+      editor.chain().focus().setTextSelection({ from: target.from, to: target.to }).scrollIntoView().run();
+    },
+    [editor],
+  );
+
+  const markMeDone = useCallback(async () => {
+    if (!shareToken) return;
+    await fetch(`/api/p/${shareToken}/presence`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ name: userName, done: true }),
+    });
+    localStorage.setItem(`sp_done_${shareToken}`, "1");
+    setDoneMarked(true);
+    toast("Marked as done. The author will see it on their dashboard.");
+  }, [shareToken, userName]);
+
+  // Google-Docs-style margin alignment: on wide screens each anchored open
+  // comment sits beside its text, nudged down so cards never overlap.
+  const layoutCards = useCallback(() => {
+    if (!editor || !railRef.current || window.innerWidth < 1024) {
+      setCardTops({});
+      setRailHeight(null);
+      return;
+    }
+    const railTop = railRef.current.getBoundingClientRect().top;
+    let cursor = (topBlockRef.current?.offsetHeight ?? 0) + 8;
+    const anchored = comments
+      .filter((c) => !c.resolved && !c.parentId && !c.markId.startsWith("general:"))
+      .map((c) => {
+        const el = document.querySelector(`[data-comment-id="${c.markId}"]`);
+        return el ? { id: c.id, y: el.getBoundingClientRect().top - railTop } : null;
+      })
+      .filter((x): x is { id: string; y: number } => x !== null)
+      .sort((a, b) => a.y - b.y);
+    const tops: Record<string, number> = {};
+    for (const a of anchored) {
+      const h = cardRefs.current[a.id]?.offsetHeight ?? 96;
+      const top = Math.max(a.y, cursor);
+      tops[a.id] = top;
+      cursor = top + h + 10;
+    }
+    setCardTops(tops);
+    setRailHeight(cursor);
+  }, [editor, comments]);
+
+  useEffect(() => {
+    layoutCards();
+    const settle = setTimeout(layoutCards, 400); // fonts/images shift anchors
+    window.addEventListener("resize", layoutCards);
+    return () => {
+      clearTimeout(settle);
+      window.removeEventListener("resize", layoutCards);
+    };
+  }, [layoutCards, activeMarkId, saveState, replyingTo]);
+
   if (!editor) {
     return (
       <div className="flex flex-1 items-center justify-center p-16 text-[15px] text-[#6b6b6b]">
@@ -315,8 +400,118 @@ export default function ReviewEditor({
   const saveLabel =
     saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : saveState === "error" ? "Save failed" : "Editing…";
 
+  const reviewers = reviewerNames(editor);
+  const reviewerCss = reviewerStyles(reviewers);
+  const wordCount = editor.state.doc.textContent.trim().split(/\s+/).filter(Boolean).length;
+  const pendingSuggestions = suggestionRanges(editor).length;
+  const generalComments = openComments.filter((c) => c.markId.startsWith("general:"));
+  const anchoredComments = openComments.filter((c) => !c.markId.startsWith("general:"));
+  const renderCard = (c: CommentRow, opts: { anchored: boolean; isGeneral: boolean }) => (
+    <div
+      key={c.id}
+      ref={(el) => {
+        cardRefs.current[c.id] = el;
+      }}
+      style={cardTops[c.id] !== undefined ? { position: "absolute", top: cardTops[c.id], left: 0, right: 0 } : undefined}
+      className={
+        "rounded-xl border border-[#e7ddcf] bg-white p-3.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors " +
+        (opts.anchored ? "cursor-pointer hover:border-[#ffb48a]" : opts.isGeneral ? "" : "opacity-80")
+      }
+      onClick={() => opts.anchored && jumpToMark(c.markId)}
+    >
+      <div className="mb-1 flex items-center justify-between">
+        <span className="font-semibold">
+          {c.authorName}
+          {opts.isGeneral && (
+            <span className="ml-1.5 rounded-full bg-[#f2ece2] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#8a7a63]">
+              General
+            </span>
+          )}
+        </span>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            void resolve(c.id, true);
+          }}
+          className="text-xs font-medium text-[#ff6719] hover:underline"
+        >
+          Resolve
+        </button>
+      </div>
+      <p className="whitespace-pre-wrap leading-snug text-[#454545]">{c.body}</p>
+      {!opts.anchored && !opts.isGeneral && (
+        <p className="mt-1 text-xs italic text-[#b5a793]">The text this refers to was removed.</p>
+      )}
+
+      {repliesFor(c.id).length > 0 && (
+        <div className="mt-2 space-y-2 border-l-2 border-[#f0e9dd] pl-3">
+          {repliesFor(c.id).map((r) => (
+            <div key={r.id}>
+              <span className="text-xs font-semibold">{r.authorName}</span>
+              <p className="whitespace-pre-wrap text-[13px] leading-snug text-[#454545]">{r.body}</p>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {!readOnly &&
+        (replyingTo === c.id ? (
+          <div className="mt-2" onClick={(e) => e.stopPropagation()}>
+            <textarea
+              autoFocus
+              value={replyText}
+              onChange={(e) => setReplyText(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  void submitReply(c);
+                }
+              }}
+              placeholder="Reply…"
+              rows={2}
+              className="w-full rounded-lg border border-[#e7ddcf] p-2 text-[13px] outline-none focus:border-[#ff6719]"
+            />
+            <div className="mt-1 flex gap-2">
+              <button onClick={() => void submitReply(c)} className="btn-orange px-3 py-1 text-xs">
+                Reply
+              </button>
+              <button
+                onClick={() => {
+                  setReplyingTo(null);
+                  setReplyText("");
+                }}
+                className="btn-ghost px-3 py-1 text-xs"
+              >
+                Cancel
+              </button>
+            </div>
+          </div>
+        ) : (
+          <button
+            onClick={(e) => {
+              e.stopPropagation();
+              setReplyingTo(c.id);
+              setReplyText("");
+            }}
+            className="mt-1.5 text-xs font-medium text-[#6b6b6b] hover:text-[#1a1a1a] hover:underline"
+          >
+            Reply
+          </button>
+        ))}
+    </div>
+  );
+
+  const previewHtml =
+    previewOpen && editor
+      ? generateHTML(
+          (finalizeForPreview(editor.getJSON() as PMNode) ?? { type: "doc", content: [] }) as never,
+          schemaExtensions(),
+        )
+      : "";
+
   return (
     <div className="flex min-h-screen flex-col">
+      {reviewerCss && <style>{reviewerCss}</style>}
       {/* Top bar — Substack editor layout: back + Saved left, primary action right */}
       <header className="sticky top-0 z-20 border-b border-[#e7ddcf] bg-[#faf6ef]/95 backdrop-blur">
         <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
@@ -358,10 +553,27 @@ export default function ReviewEditor({
 
           <div className="ml-auto flex items-center gap-2">
             {!readOnly && (
-              <button onClick={startComment} className="btn-ghost px-4 py-2 text-sm">
+              <button
+                onClick={startComment}
+                className="btn-ghost px-4 py-2 text-sm"
+                title="Select text first for an anchored comment; with nothing selected this leaves general feedback"
+              >
                 💬 Comment
               </button>
             )}
+            {role === "guest" &&
+              !readOnly &&
+              shareToken &&
+              (doneMarked ? (
+                <span className="flex items-center gap-1.5 rounded-full bg-green-50 px-3.5 py-2 text-sm font-medium text-green-700">
+                  <CheckIcon size={14} />
+                  Done
+                </span>
+              ) : (
+                <button onClick={() => void markMeDone()} className="btn-orange px-4 py-2 text-sm">
+                  Done reviewing
+                </button>
+              ))}
             {ownerActions?.(editor)}
           </div>
         </div>
@@ -374,6 +586,25 @@ export default function ReviewEditor({
               extra={
                 role === "owner" ? (
                   <div className="flex items-center gap-0.5">
+                    <span className="mr-1 whitespace-nowrap rounded-full bg-[#fff0e8] px-2.5 py-1 text-[12px] font-semibold text-[#d4551a]">
+                      {pendingSuggestions} suggestion{pendingSuggestions === 1 ? "" : "s"}
+                    </span>
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => gotoSuggestion(-1)}
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-[#454545] hover:bg-[#f2f2f2]"
+                      title="Previous suggestion"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m18 15-6-6-6 6" /></svg>
+                    </button>
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => gotoSuggestion(1)}
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-[#454545] hover:bg-[#f2f2f2]"
+                      title="Next suggestion"
+                    >
+                      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
+                    </button>
                     <button
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => editor.commands.acceptChange()}
@@ -405,6 +636,14 @@ export default function ReviewEditor({
                       className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-[#454545] hover:bg-[#f2f2f2]"
                     >
                       Reject all
+                    </button>
+                    <button
+                      onMouseDown={(e) => e.preventDefault()}
+                      onClick={() => setPreviewOpen(true)}
+                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-[#454545] hover:bg-[#f2f2f2]"
+                      title="See the draft with every suggestion accepted"
+                    >
+                      Preview
                     </button>
                   </div>
                 ) : undefined
@@ -443,150 +682,81 @@ export default function ReviewEditor({
             >
               {title ?? "Untitled draft"}
             </h1>
-            <div className="prose-container pb-10">
+            <div className="prose-container pb-6">
               <EditorContent editor={editor} />
             </div>
+            <p className="border-t border-[#f0e9dd] pt-3 text-right text-xs text-[#b5a793]">
+              {wordCount.toLocaleString()} {wordCount === 1 ? "word" : "words"}
+            </p>
           </div>
         </main>
 
         <aside className="pb-16 lg:pt-10">
-          <div ref={railRef} className="lg:sticky lg:top-20">
-            {/* New-comment composer, anchored beside the selected line (Google-Docs style) */}
-            {activeMarkId && (
-              <div
-                ref={composerRef}
-                className="mb-3 rounded-xl border border-[#ffb48a] bg-white p-3 shadow-[0_4px_14px_rgba(255,103,25,0.12)]"
-                style={
-                  typeof window !== "undefined" && window.innerWidth >= 1024
-                    ? { marginTop: composerOffset }
-                    : undefined
-                }
-              >
-                <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#d4551a]">
-                  New comment
-                </p>
-                <textarea
-                  autoFocus
-                  value={draftComment}
-                  onChange={(e) => setDraftComment(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" && !e.shiftKey) {
-                      e.preventDefault();
-                      void submitComment();
-                    }
-                    if (e.key === "Escape") cancelComment();
-                  }}
-                  placeholder="Write your comment…"
-                  className="w-full rounded-lg border border-[#e7ddcf] bg-white p-2.5 text-sm outline-none focus:border-[#ff6719]"
-                  rows={3}
-                />
-                <div className="mt-2 flex gap-2">
-                  <button onClick={submitComment} className="btn-orange px-3.5 py-1.5 text-sm">
-                    Comment
-                  </button>
-                  <button onClick={cancelComment} className="btn-ghost px-3.5 py-1.5 text-sm">
-                    Cancel
-                  </button>
-                </div>
-              </div>
-            )}
-
-            <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
-              Comments{openComments.length > 0 ? ` (${openComments.length})` : ""}
-            </h3>
-            <div className="space-y-2.5">
-              {openComments.length === 0 && <p className="text-sm text-[#b5b5b5]">No comments yet.</p>}
-              {openComments.map((c) => (
+          <div ref={railRef} className="lg:relative" style={railHeight ? { minHeight: railHeight } : undefined}>
+            <div ref={topBlockRef}>
+              {/* New-comment composer, anchored beside the selected line (Google-Docs style) */}
+              {activeMarkId && (
                 <div
-                  key={c.id}
-                  className={
-                    "rounded-xl border border-[#e7ddcf] bg-white p-3.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors " +
-                    (anchoredMarkIds.has(c.markId) ? "cursor-pointer hover:border-[#ffb48a]" : "opacity-80")
+                  ref={composerRef}
+                  className="mb-3 rounded-xl border border-[#ffb48a] bg-white p-3 shadow-[0_4px_14px_rgba(255,103,25,0.12)]"
+                  style={
+                    typeof window !== "undefined" && window.innerWidth >= 1024
+                      ? { marginTop: composerOffset }
+                      : undefined
                   }
-                  onClick={() => anchoredMarkIds.has(c.markId) && jumpToMark(c.markId)}
                 >
-                  <div className="mb-1 flex items-center justify-between">
-                    <span className="font-semibold">{c.authorName}</span>
-                    <button
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        void resolve(c.id, true);
-                      }}
-                      className="text-xs font-medium text-[#ff6719] hover:underline"
-                    >
-                      Resolve
+                  <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-[#d4551a]">
+                    {activeMarkId.startsWith("general:") ? "General feedback" : "New comment"}
+                  </p>
+                  <textarea
+                    autoFocus
+                    value={draftComment}
+                    onChange={(e) => setDraftComment(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" && !e.shiftKey) {
+                        e.preventDefault();
+                        void submitComment();
+                      }
+                      if (e.key === "Escape") cancelComment();
+                    }}
+                    placeholder={
+                      activeMarkId.startsWith("general:")
+                        ? "Overall thoughts on the draft…"
+                        : "Write your comment…"
+                    }
+                    className="w-full rounded-lg border border-[#e7ddcf] bg-white p-2.5 text-sm outline-none focus:border-[#ff6719]"
+                    rows={3}
+                  />
+                  <div className="mt-2 flex gap-2">
+                    <button onClick={submitComment} className="btn-orange px-3.5 py-1.5 text-sm">
+                      Comment
+                    </button>
+                    <button onClick={cancelComment} className="btn-ghost px-3.5 py-1.5 text-sm">
+                      Cancel
                     </button>
                   </div>
-                  <p className="whitespace-pre-wrap leading-snug text-[#454545]">{c.body}</p>
-                  {!anchoredMarkIds.has(c.markId) && (
-                    <p className="mt-1 text-xs italic text-[#b5a793]">The text this refers to was removed.</p>
-                  )}
-
-                  {repliesFor(c.id).length > 0 && (
-                    <div className="mt-2 space-y-2 border-l-2 border-[#f0e9dd] pl-3">
-                      {repliesFor(c.id).map((r) => (
-                        <div key={r.id}>
-                          <span className="text-xs font-semibold">{r.authorName}</span>
-                          <p className="whitespace-pre-wrap text-[13px] leading-snug text-[#454545]">{r.body}</p>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-
-                  {!readOnly &&
-                    (replyingTo === c.id ? (
-                      <div className="mt-2" onClick={(e) => e.stopPropagation()}>
-                        <textarea
-                          autoFocus
-                          value={replyText}
-                          onChange={(e) => setReplyText(e.target.value)}
-                          onKeyDown={(e) => {
-                            if (e.key === "Enter" && !e.shiftKey) {
-                              e.preventDefault();
-                              void submitReply(c);
-                            }
-                          }}
-                          placeholder="Reply…"
-                          rows={2}
-                          className="w-full rounded-lg border border-[#e7ddcf] p-2 text-[13px] outline-none focus:border-[#ff6719]"
-                        />
-                        <div className="mt-1 flex gap-2">
-                          <button onClick={() => void submitReply(c)} className="btn-orange px-3 py-1 text-xs">
-                            Reply
-                          </button>
-                          <button
-                            onClick={() => {
-                              setReplyingTo(null);
-                              setReplyText("");
-                            }}
-                            className="btn-ghost px-3 py-1 text-xs"
-                          >
-                            Cancel
-                          </button>
-                        </div>
-                      </div>
-                    ) : (
-                      <button
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setReplyingTo(c.id);
-                          setReplyText("");
-                        }}
-                        className="mt-1.5 text-xs font-medium text-[#6b6b6b] hover:text-[#1a1a1a] hover:underline"
-                      >
-                        Reply
-                      </button>
-                    ))}
                 </div>
-              ))}
+              )}
+
+              <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
+                Comments{openComments.length > 0 ? ` (${openComments.length})` : ""}
+              </h3>
+              {openComments.length === 0 && <p className="text-sm text-[#b5b5b5]">No comments yet.</p>}
+
+              {generalComments.length > 0 && (
+                <div className="mb-2.5 space-y-2.5">
+                  {generalComments.map((c) => renderCard(c, { anchored: false, isGeneral: true }))}
+                </div>
+              )}
+
               {resolvedComments.length > 0 && (
-                <details className="pt-2">
+                <details className="pb-2">
                   <summary className="cursor-pointer text-xs text-[#9b9b9b]">
                     {resolvedComments.length} resolved
                   </summary>
                   <div className="mt-2 space-y-2 opacity-60">
                     {resolvedComments.map((c) => (
-                      <div key={c.id} className="rounded-xl border border-[#eee] p-3.5 text-sm">
+                      <div key={c.id} className="rounded-xl border border-[#eee] bg-white p-3.5 text-sm">
                         <div className="flex items-center justify-between">
                           <span className="font-semibold">{c.authorName}</span>
                           <button onClick={() => void resolve(c.id, false)} className="text-xs text-[#9b9b9b] hover:underline">
@@ -600,9 +770,44 @@ export default function ReviewEditor({
                 </details>
               )}
             </div>
+
+            {/* Anchored comments: in flow on small screens, beside their text on large */}
+            <div className="mt-2.5 space-y-2.5 lg:mt-0 lg:space-y-0">
+              {anchoredComments.map((c) =>
+                renderCard(c, { anchored: anchoredMarkIds.has(c.markId), isGeneral: false }),
+              )}
+            </div>
           </div>
         </aside>
       </div>
+
+      {/* Preview: the draft as it will read with every suggestion accepted */}
+      {previewOpen && (
+        <div
+          className="fixed inset-0 z-40 overflow-y-auto bg-black/30 p-4 pb-16 pt-14"
+          onClick={() => setPreviewOpen(false)}
+        >
+          <div className="mx-auto w-full max-w-[720px]" onClick={(e) => e.stopPropagation()}>
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-full bg-[#241812] px-5 py-2.5 text-sm text-[#f7f1e8]">
+              <span className="min-w-0 truncate">Preview with every suggestion accepted</span>
+              <button
+                onClick={() => setPreviewOpen(false)}
+                className="shrink-0 font-semibold text-[#f0d9c8] hover:text-white"
+              >
+                Close
+              </button>
+            </div>
+            <div className="sheet px-6 py-10 sm:px-10">
+              <h1 className="font-serif-post mb-8 text-[32px] font-bold leading-tight tracking-tight">
+                {title ?? "Untitled draft"}
+              </h1>
+              <div className="prose-container">
+                <div className="tiptap" dangerouslySetInnerHTML={{ __html: previewHtml }} />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

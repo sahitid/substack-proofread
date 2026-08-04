@@ -13,13 +13,18 @@ export async function POST(req: Request, { params }: Params) {
     const session = await storage().getSessionByToken(token);
     if (!session) return Response.json({ error: "not found" }, { status: 404 });
 
-    const { name } = (await req.json().catch(() => ({}))) as { name?: string };
+    const { name, done } = (await req.json().catch(() => ({}))) as { name?: string; done?: boolean };
     const clean = name?.trim().slice(0, 60);
     if (clean) await storage().touchPresence(session.id, clean);
+    if (clean && done === true && clean !== "Author") await storage().markDone(session.id, clean);
 
-    const editors = await storage().listPresence(session.id);
+    const [editors, doneReviewers] = await Promise.all([
+      storage().listPresence(session.id),
+      storage().listDone(session.id),
+    ]);
     return Response.json({
       editors,
+      doneReviewers,
       editMode: session.editMode ?? "open",
       updatedAt: session.updatedAt,
       status: session.status,

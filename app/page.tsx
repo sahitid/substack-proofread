@@ -309,7 +309,7 @@ function Workspace({ conn }: { conn: Connection }) {
   const [busyDraft, setBusyDraft] = useState<number | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
-  const [activity, setActivity] = useState<Record<string, { openComments: number; othersHere: string[] }>>({});
+  const [activity, setActivity] = useState<Record<string, { openComments: number; othersHere: string[]; doneReviewers?: string[] }>>({});
 
   const load = useCallback(() => {
     const mine = getMySessions();
@@ -425,6 +425,7 @@ function Workspace({ conn }: { conn: Connection }) {
     const extras: string[] = [];
     if (a && a.openComments > 0) extras.push(`${a.openComments} comment${a.openComments === 1 ? "" : "s"}`);
     if (a && a.othersHere.length > 0) extras.push(`${a.othersHere[0]}${a.othersHere.length > 1 ? ` +${a.othersHere.length - 1}` : ""} here now`);
+    if (a?.doneReviewers?.length) extras.push(`${a.doneReviewers[0]}${a.doneReviewers.length > 1 ? ` +${a.doneReviewers.length - 1}` : ""} done ✓`);
     return (
       <span
         className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]"

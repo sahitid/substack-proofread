@@ -120,6 +120,7 @@ export const redisStorage: ProofreadStorage = {
       redis().del(`sp:comments:${id}`),
       redis().del(`sp:vmeta:${id}`),
       redis().del(`sp:presence:${id}`),
+      redis().del(`sp:done:${id}`),
       ...versions.map((v) => redis().del(`sp:vdoc:${id}:${v.id}`)),
       row ? redis().del(`sp:token:${row.shareToken}`) : Promise.resolve(0),
       row ? redis().del(`sp:draft:${row.subdomain}:${row.substackDraftId}`) : Promise.resolve(0),
@@ -180,6 +181,17 @@ export const redisStorage: ProofreadStorage = {
 
   async getVersionDoc(sessionId, versionId) {
     return asObj<PMNode>(await redis().get(`sp:vdoc:${sessionId}:${versionId}`));
+  },
+
+  async markDone(sessionId, name) {
+    const key = `sp:done:${sessionId}`;
+    await redis().hset(key, { [name]: new Date().toISOString() });
+    await redis().expire(key, SESSION_TTL_SECONDS);
+  },
+
+  async listDone(sessionId) {
+    const all = await redis().hgetall(`sp:done:${sessionId}`);
+    return all ? Object.keys(all) : [];
   },
 
   async bumpCounter(key, windowSeconds) {

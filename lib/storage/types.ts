@@ -65,6 +65,10 @@ export interface ProofreadStorage {
   touchPresence(sessionId: string, name: string): Promise<void>;
   listPresence(sessionId: string): Promise<PresenceRow[]>;
 
+  /** "I'm done reviewing" signals from guests. */
+  markDone(sessionId: string, name: string): Promise<void>;
+  listDone(sessionId: string): Promise<string[]>;
+
   addComment(c: CommentRow): Promise<void>;
   listComments(sessionId: string): Promise<CommentRow[]>;
   setCommentResolved(sessionId: string, commentId: string, resolved: boolean): Promise<void>;
