@@ -2,7 +2,6 @@
 
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import Logo from "@/components/Logo";
 import { toast } from "@/components/Toast";
 import Toolbar from "@/components/Toolbar";
 import { generateHTML } from "@tiptap/core";
@@ -114,6 +113,18 @@ export default function ReviewEditor({
     content: initialDoc,
     editable: !readOnly,
     immediatelyRender: false,
+    editorProps: {
+      // Dragging selected text moves it, which suggestion mode records as
+      // "delete everything + re-insert it": one accidental pixel of drag on a
+      // highlight crossed out the whole selection. Block the gesture.
+      handleDrop: () => true,
+      handleDOMEvents: {
+        dragstart: (_view, event) => {
+          event.preventDefault();
+          return true;
+        },
+      },
+    },
     onUpdate: ({ editor }) => {
       setSaveState("dirty");
       if (saveTimer.current) clearTimeout(saveTimer.current);
@@ -226,6 +237,27 @@ export default function ReviewEditor({
   useEffect(() => {
     if (shareToken) setDoneMarked(localStorage.getItem(`sp_done_${shareToken}`) === "1");
   }, [shareToken]);
+
+  // Highlighting text surfaces a comment bubble in the margin beside the
+  // selection (Google-Docs style), as a visible invitation to comment.
+  const [bubbleTop, setBubbleTop] = useState<number | null>(null);
+  useEffect(() => {
+    if (!editor || readOnly) return;
+    const update = () => {
+      const { from, to } = editor.state.selection;
+      if (to > from && !activeMarkIdRef.current) {
+        const selTop = editor.view.coordsAtPos(from).top;
+        const railTop = railRef.current?.getBoundingClientRect().top;
+        setBubbleTop(railTop === undefined ? null : Math.max(0, Math.round(selTop - railTop)));
+      } else {
+        setBubbleTop(null);
+      }
+    };
+    editor.on("selectionUpdate", update);
+    return () => {
+      editor.off("selectionUpdate", update);
+    };
+  }, [editor, readOnly]);
 
   const startComment = useCallback(() => {
     if (!editor) return;
@@ -515,20 +547,21 @@ export default function ReviewEditor({
       {/* Top bar — Substack editor layout: back + Saved left, primary action right */}
       <header className="sticky top-0 z-20 border-b border-[#E1D8C5] bg-[#FAF6EB]/95 backdrop-blur">
         <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
-          {backHref ? (
+          {backHref && (
             <a
               href={backHref}
-              className="flex h-8 w-8 items-center justify-center rounded-md text-[#4A443B] hover:bg-[#F4EEE1]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-[#4A443B] hover:bg-[#F4EEE1]"
               title="Back to drafts"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
             </a>
-          ) : (
-            <Logo size={24} textClassName="text-xl" href="/" />
           )}
+          <span className="min-w-0 max-w-[42vw] truncate text-sm font-medium text-[#4A443B]" title={title ?? "Untitled draft"}>
+            {title ?? "Untitled draft"}
+          </span>
           <span
             className={
-              "flex items-center gap-1.5 rounded-[4px] border border-[#E1D8C5] bg-white px-2.5 py-1 text-xs font-medium " +
+              "flex shrink-0 items-center gap-1.5 rounded-md border border-[#E1D8C5] bg-white px-2.5 py-1 text-xs font-medium " +
               (saveState === "error" ? "text-red-600" : "text-[#5E574B]")
             }
           >
@@ -540,7 +573,6 @@ export default function ReviewEditor({
             />
             {saveLabel}
           </span>
-          <span className="hidden truncate text-sm text-[#94897A] md:block">{title ?? "Untitled draft"}</span>
           {others.length > 0 && (
             <span
               className="flex items-center gap-1.5 rounded-[4px] bg-[#FBEEE1] px-2.5 py-1 text-xs font-medium text-[#d4551a]"
@@ -552,16 +584,6 @@ export default function ReviewEditor({
           )}
 
           <div className="ml-auto flex items-center gap-2">
-            {!readOnly && (
-              <button
-                onClick={startComment}
-                className="btn-ghost flex items-center gap-1.5 px-4 py-2 text-sm"
-                title="Select text first for an anchored comment; with nothing selected this leaves general feedback"
-              >
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.4-3A8 8 0 1 1 21 12Z" /></svg>
-                Comment
-              </button>
-            )}
             {role === "guest" &&
               !readOnly &&
               shareToken &&
@@ -584,6 +606,17 @@ export default function ReviewEditor({
           <div className="border-t border-[#EDE6D6]">
             <Toolbar
               editor={editor}
+              commentSlot={
+                <button
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={startComment}
+                  className="flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-[#4A443B] hover:bg-[#F4EEE1]"
+                  title="Comment on the selected text; with nothing selected this leaves general feedback"
+                  aria-label="Comment"
+                >
+                  <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.4-3A8 8 0 1 1 21 12Z" /></svg>
+                </button>
+              }
               extra={
                 role === "owner" ? (
                   <div className="flex items-center gap-0.5">
@@ -695,6 +728,21 @@ export default function ReviewEditor({
 
         <aside className="pb-16 lg:pt-10">
           <div ref={railRef} className="lg:relative" style={railHeight ? { minHeight: railHeight } : undefined}>
+            {bubbleTop !== null && !activeMarkId && (
+              <button
+                onMouseDown={(e) => e.preventDefault() /* keep the selection */}
+                onClick={() => {
+                  setBubbleTop(null);
+                  startComment();
+                }}
+                style={{ top: bubbleTop }}
+                className="absolute -left-1 z-10 hidden h-9 w-9 items-center justify-center rounded-full border border-[#E1D8C5] bg-white text-[#5E574B] transition-colors hover:border-[#F0A878] hover:text-[#d4551a] lg:flex"
+                title="Comment on this selection"
+                aria-label="Comment on this selection"
+              >
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.4-3A8 8 0 1 1 21 12Z" /></svg>
+              </button>
+            )}
             <div ref={topBlockRef}>
               {/* New-comment composer, anchored beside the selected line (Google-Docs style) */}
               {activeMarkId && (

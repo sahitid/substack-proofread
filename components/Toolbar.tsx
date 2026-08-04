@@ -52,7 +52,16 @@ function ToolButton({
   );
 }
 
-export default function Toolbar({ editor, extra }: { editor: Editor; extra?: React.ReactNode }) {
+export default function Toolbar({
+  editor,
+  extra,
+  commentSlot,
+}: {
+  editor: Editor;
+  extra?: React.ReactNode;
+  /** Comment button, rendered in the media cluster where Substack puts its bubble icon. */
+  commentSlot?: React.ReactNode;
+}) {
   // Re-render on every selection/content change so active states stay live.
   const [, tick] = useReducer((n: number) => n + 1, 0);
   useEffect(() => {
@@ -63,10 +72,13 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
   }, [editor]);
 
   const [styleOpen, setStyleOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const styleRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const close = (e: MouseEvent) => {
       if (!styleRef.current?.contains(e.target as Node)) setStyleOpen(false);
+      if (!moreRef.current?.contains(e.target as Node)) setMoreOpen(false);
     };
     document.addEventListener("mousedown", close);
     return () => document.removeEventListener("mousedown", close);
@@ -208,6 +220,7 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
       <ToolButton title="Insert image from URL" onClick={insertImage}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="9" cy="9" r="2" /><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21" /></svg>
       </ToolButton>
+      {commentSlot}
       <ToolButton title="Insert footnote" onClick={insertFootnote}>
         <span className="font-serif-post text-[13px]">
           x<sup className="text-[9px] font-bold text-[#d4551a]">1</sup>
@@ -222,15 +235,66 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
       <ToolButton title="Numbered list" active={editor.isActive("orderedList")} onClick={() => editor.chain().focus().toggleOrderedList().run()}>
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><line x1="10" x2="21" y1="6" y2="6" /><line x1="10" x2="21" y1="12" y2="12" /><line x1="10" x2="21" y1="18" y2="18" /><path d="M4 6h1v4" /><path d="M4 10h2" /><path d="M6 18H4c0-1 2-2 2-3s-1-1.5-2-1" /></svg>
       </ToolButton>
-      <ToolButton title="Quote" active={editor.isActive("blockquote")} onClick={() => editor.chain().focus().toggleBlockquote().run()}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><path d="M3 21c3.7-1.3 6-4.3 6-8V5H3v8h4c0 2.3-1.5 4.2-4 5.2V21Zm12 0c3.7-1.3 6-4.3 6-8V5h-6v8h4c0 2.3-1.5 4.2-4 5.2V21Z" /></svg>
-      </ToolButton>
-      <ToolButton title="Code block" active={editor.isActive("codeBlock")} onClick={() => editor.chain().focus().toggleCodeBlock().run()}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m9 10-2 2 2 2" /><path d="m15 10 2 2-2 2" /></svg>
-      </ToolButton>
-      <ToolButton title="Divider" onClick={() => editor.chain().focus().setHorizontalRule().run()}>
-        <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg>
-      </ToolButton>
+
+      <Divider />
+
+      <div className="relative" ref={moreRef}>
+        <button
+          type="button"
+          onMouseDown={(e) => e.preventDefault()}
+          onClick={() => setMoreOpen((o) => !o)}
+          className={
+            "flex h-8 items-center gap-1 rounded-md px-2 text-[13px] font-medium hover:bg-[#F4EEE1] " +
+            (editor.isActive("blockquote") || editor.isActive("codeBlock") ? "text-[#d4551a]" : "text-[#4A443B]")
+          }
+        >
+          More
+          <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
+        </button>
+        {moreOpen && (
+          <div className="absolute right-0 top-9 z-30 w-44 rounded-lg border border-[#E1D8C5] bg-white py-1 shadow-[0_6px_20px_rgba(35,32,25,0.12)]">
+            <button
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                editor.chain().focus().toggleBlockquote().run();
+                setMoreOpen(false);
+              }}
+              className={
+                "flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm hover:bg-[#F8F4EA] " +
+                (editor.isActive("blockquote") ? "text-[#d4551a]" : "")
+              }
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M3 21c3.7-1.3 6-4.3 6-8V5H3v8h4c0 2.3-1.5 4.2-4 5.2V21Zm12 0c3.7-1.3 6-4.3 6-8V5h-6v8h4c0 2.3-1.5 4.2-4 5.2V21Z" /></svg>
+              Quote
+            </button>
+            <button
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                editor.chain().focus().toggleCodeBlock().run();
+                setMoreOpen(false);
+              }}
+              className={
+                "flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm hover:bg-[#F8F4EA] " +
+                (editor.isActive("codeBlock") ? "text-[#d4551a]" : "")
+              }
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><rect x="3" y="4" width="18" height="16" rx="2" /><path d="m9 10-2 2 2 2" /><path d="m15 10 2 2-2 2" /></svg>
+              Code block
+            </button>
+            <button
+              onMouseDown={(e) => e.preventDefault()}
+              onClick={() => {
+                editor.chain().focus().setHorizontalRule().run();
+                setMoreOpen(false);
+              }}
+              className="flex w-full items-center gap-2.5 px-3 py-1.5 text-left text-sm hover:bg-[#F8F4EA]"
+            >
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="1.4" /><circle cx="12" cy="12" r="1.4" /><circle cx="19" cy="12" r="1.4" /></svg>
+              Divider
+            </button>
+          </div>
+        )}
+      </div>
 
       {extra && (
         <>
