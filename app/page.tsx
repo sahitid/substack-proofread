@@ -166,22 +166,22 @@ export default function Home() {
 
 /* ── Public landing + connect ─────────────────────────────────── */
 
-/** A proofreader's insertion loop, drawn by hand: the hero's only ornament. */
+/** A proofreader's insertion loop, drawn by hand, swooping down toward the demo. */
 function HeroLoop() {
   return (
     <svg
-      viewBox="0 0 260 190"
+      viewBox="0 0 240 200"
       fill="none"
       aria-hidden="true"
-      className="pointer-events-none absolute right-2 top-16 hidden w-52 text-[#232019] opacity-60 lg:block"
+      className="pointer-events-none absolute right-10 top-36 hidden w-48 text-[#232019] opacity-60 lg:block"
     >
       <path
-        d="M16 158 C 44 108, 90 64, 128 76 C 160 86, 154 126, 124 122 C 94 118, 100 74, 138 54 C 178 33, 214 44, 244 22"
+        d="M216 14 C 172 42, 124 58, 120 94 C 117 124, 158 132, 161 105 C 164 80, 120 74, 90 100 C 63 124, 52 152, 46 182"
         stroke="currentColor"
         strokeWidth="2.2"
         strokeLinecap="round"
       />
-      <path d="M244 22 l-13 1.5 M244 22 l-5 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+      <path d="M46 182 l-3 -13 M46 182 l12 -7" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
     </svg>
   );
 }
