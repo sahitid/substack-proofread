@@ -20,19 +20,25 @@ export async function POST(req: Request) {
     const draftId = Number(body.draftId);
     if (!conn || !draftId) return Response.json({ error: "subdomain, connectSid, draftId required" }, { status: 400 });
 
-    // One live session per draft: creating a second link would fork the review.
+    // Fetching the draft with the caller's own cookie proves they are the
+    // author before anything below trusts them with session secrets.
+    const draft = await getDraft(conn, draftId);
+
+    // One live session per draft: creating a second link would fork the
+    // review. Instead of a dead-end error, hand the proven author the
+    // existing session so this browser re-adopts it (covers sessions made
+    // in another browser or lost from localStorage).
     const existing = await storage().findSessionByDraft(conn.subdomain, draftId);
     if (existing) {
-      return Response.json(
-        {
-          error: "this draft already has an active proofread link. Open its review or delete the session first.",
-          existingSessionId: existing.id,
-        },
-        { status: 409 },
-      );
+      return Response.json({
+        id: existing.id,
+        shareToken: existing.shareToken,
+        ownerToken: existing.ownerToken,
+        title: existing.draftTitle,
+        existing: true,
+      });
     }
 
-    const draft = await getDraft(conn, draftId);
     if (draft.is_published) {
       return Response.json(
         { error: "this post is already published. Proofreading only works on unpublished drafts." },

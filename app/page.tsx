@@ -386,6 +386,9 @@ function Workspace({ conn }: { conn: Connection }) {
         createdAt: new Date().toISOString(),
       });
       setSessions(getMySessions());
+      if (body.existing) {
+        toast("This draft already had a review link, so it was restored here. You can review or end it below.");
+      }
     } catch (e) {
       toast(String(e instanceof Error ? e.message : e), "error");
     } finally {
