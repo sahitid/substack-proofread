@@ -37,7 +37,7 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
       <main className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
         <Logo size={34} textClassName="text-3xl" />
         <h1 className="mt-6 text-xl font-bold">Link not found</h1>
-        <p className="mt-2 max-w-sm text-[#6b6b6b]">
+        <p className="mt-2 max-w-sm text-[#5E574B]">
           This proofread link is invalid or has been reset. Ask the author for a fresh one.
         </p>
       </main>
@@ -45,7 +45,7 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
   }
   if (!data) {
     return (
-      <main className="flex min-h-screen items-center justify-center text-[#9b9b9b]">Opening the draft…</main>
+      <main className="flex min-h-screen items-center justify-center text-[#94897A]">Opening the draft…</main>
     );
   }
 
@@ -54,15 +54,15 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
       <main className="flex min-h-screen flex-col items-center justify-center px-4">
         <div className="flex w-full max-w-md flex-col items-center text-center">
           <Logo size={34} textClassName="text-3xl" />
-          <h1 className="font-serif-post mt-8 text-2xl font-bold">
+          <h1 className="font-serif-post mt-8 text-3xl font-medium">
             You&apos;ve been asked to proofread
           </h1>
           <p
-            className="font-serif-post mt-2 text-lg italic text-[#454545]"
+            className="font-serif-post mt-2 text-lg italic text-[#4A443B]"
           >
             &ldquo;{data.title ?? "Untitled draft"}&rdquo;
           </p>
-          <p className="mt-6 text-sm text-[#6b6b6b]">What should your suggestions and comments be signed as?</p>
+          <p className="mt-6 text-sm text-[#5E574B]">What should your suggestions and comments be signed as?</p>
           <form
             className="mx-auto mt-3 flex max-w-xs gap-2"
             onSubmit={(e) => {
@@ -84,7 +84,7 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="Your name"
-              className="min-w-0 flex-1 rounded-full border border-[#e7ddcf] px-4 py-2 outline-none focus:border-[#ff6719]"
+              className="min-w-0 flex-1 rounded-lg border border-[#E1D8C5] bg-white px-4 py-2 outline-none focus:border-[#ff6719]"
             />
             <button className="btn-orange px-5 py-2">Start</button>
           </form>

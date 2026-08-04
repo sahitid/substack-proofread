@@ -376,7 +376,7 @@ export default function ReviewEditor({
 
   if (!editor) {
     return (
-      <div className="flex flex-1 items-center justify-center p-16 text-[15px] text-[#6b6b6b]">
+      <div className="flex flex-1 items-center justify-center p-16 text-[15px] text-[#5E574B]">
         Opening the draft…
       </div>
     );
@@ -414,8 +414,8 @@ export default function ReviewEditor({
       }}
       style={cardTops[c.id] !== undefined ? { position: "absolute", top: cardTops[c.id], left: 0, right: 0 } : undefined}
       className={
-        "rounded-xl border border-[#e7ddcf] bg-white p-3.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors " +
-        (opts.anchored ? "cursor-pointer hover:border-[#ffb48a]" : opts.isGeneral ? "" : "opacity-80")
+        "rounded-lg border border-[#E1D8C5] bg-white p-3.5 text-sm transition-colors " +
+        (opts.anchored ? "cursor-pointer hover:border-[#F0A878]" : opts.isGeneral ? "" : "opacity-80")
       }
       onClick={() => opts.anchored && jumpToMark(c.markId)}
     >
@@ -423,7 +423,7 @@ export default function ReviewEditor({
         <span className="font-semibold">
           {c.authorName}
           {opts.isGeneral && (
-            <span className="ml-1.5 rounded-full bg-[#f2ece2] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#8a7a63]">
+            <span className="ml-1.5 rounded-[3px] bg-[#EFE9DB] px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-[#8a7a63]">
               General
             </span>
           )}
@@ -438,17 +438,17 @@ export default function ReviewEditor({
           Resolve
         </button>
       </div>
-      <p className="whitespace-pre-wrap leading-snug text-[#454545]">{c.body}</p>
+      <p className="whitespace-pre-wrap leading-snug text-[#4A443B]">{c.body}</p>
       {!opts.anchored && !opts.isGeneral && (
-        <p className="mt-1 text-xs italic text-[#b5a793]">The text this refers to was removed.</p>
+        <p className="mt-1 text-xs italic text-[#A89C88]">The text this refers to was removed.</p>
       )}
 
       {repliesFor(c.id).length > 0 && (
-        <div className="mt-2 space-y-2 border-l-2 border-[#f0e9dd] pl-3">
+        <div className="mt-2 space-y-2 border-l-2 border-[#EDE6D6] pl-3">
           {repliesFor(c.id).map((r) => (
             <div key={r.id}>
               <span className="text-xs font-semibold">{r.authorName}</span>
-              <p className="whitespace-pre-wrap text-[13px] leading-snug text-[#454545]">{r.body}</p>
+              <p className="whitespace-pre-wrap text-[13px] leading-snug text-[#4A443B]">{r.body}</p>
             </div>
           ))}
         </div>
@@ -469,7 +469,7 @@ export default function ReviewEditor({
               }}
               placeholder="Reply…"
               rows={2}
-              className="w-full rounded-lg border border-[#e7ddcf] p-2 text-[13px] outline-none focus:border-[#ff6719]"
+              className="w-full rounded-lg border border-[#E1D8C5] p-2 text-[13px] outline-none focus:border-[#ff6719]"
             />
             <div className="mt-1 flex gap-2">
               <button onClick={() => void submitReply(c)} className="btn-orange px-3 py-1 text-xs">
@@ -493,7 +493,7 @@ export default function ReviewEditor({
               setReplyingTo(c.id);
               setReplyText("");
             }}
-            className="mt-1.5 text-xs font-medium text-[#6b6b6b] hover:text-[#1a1a1a] hover:underline"
+            className="mt-1.5 text-xs font-medium text-[#5E574B] hover:text-[#232019] hover:underline"
           >
             Reply
           </button>
@@ -513,12 +513,12 @@ export default function ReviewEditor({
     <div className="flex min-h-screen flex-col">
       {reviewerCss && <style>{reviewerCss}</style>}
       {/* Top bar — Substack editor layout: back + Saved left, primary action right */}
-      <header className="sticky top-0 z-20 border-b border-[#e7ddcf] bg-[#faf6ef]/95 backdrop-blur">
+      <header className="sticky top-0 z-20 border-b border-[#E1D8C5] bg-[#FAF6EB]/95 backdrop-blur">
         <div className="flex min-h-14 flex-wrap items-center gap-x-3 gap-y-2 px-4 py-2">
           {backHref ? (
             <a
               href={backHref}
-              className="flex h-8 w-8 items-center justify-center rounded-md text-[#454545] hover:bg-[#f2f2f2]"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-[#4A443B] hover:bg-[#F4EEE1]"
               title="Back to drafts"
             >
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round"><path d="m15 18-6-6 6-6" /></svg>
@@ -528,8 +528,8 @@ export default function ReviewEditor({
           )}
           <span
             className={
-              "flex items-center gap-1.5 rounded-full border border-[#e7ddcf] px-2.5 py-1 text-xs font-medium " +
-              (saveState === "error" ? "text-red-600" : "text-[#6b6b6b]")
+              "flex items-center gap-1.5 rounded-[4px] border border-[#E1D8C5] bg-white px-2.5 py-1 text-xs font-medium " +
+              (saveState === "error" ? "text-red-600" : "text-[#5E574B]")
             }
           >
             <span
@@ -540,10 +540,10 @@ export default function ReviewEditor({
             />
             {saveLabel}
           </span>
-          <span className="hidden truncate text-sm text-[#9b9b9b] md:block">{title ?? "Untitled draft"}</span>
+          <span className="hidden truncate text-sm text-[#94897A] md:block">{title ?? "Untitled draft"}</span>
           {others.length > 0 && (
             <span
-              className="flex items-center gap-1.5 rounded-full bg-[#fff0e8] px-2.5 py-1 text-xs font-medium text-[#d4551a]"
+              className="flex items-center gap-1.5 rounded-[4px] bg-[#FBEEE1] px-2.5 py-1 text-xs font-medium text-[#d4551a]"
               title={`Also in this draft: ${others.map((o) => o.name).join(", ")}`}
             >
               <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6719]" />
@@ -555,17 +555,18 @@ export default function ReviewEditor({
             {!readOnly && (
               <button
                 onClick={startComment}
-                className="btn-ghost px-4 py-2 text-sm"
+                className="btn-ghost flex items-center gap-1.5 px-4 py-2 text-sm"
                 title="Select text first for an anchored comment; with nothing selected this leaves general feedback"
               >
-                💬 Comment
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2.4-3A8 8 0 1 1 21 12Z" /></svg>
+                Comment
               </button>
             )}
             {role === "guest" &&
               !readOnly &&
               shareToken &&
               (doneMarked ? (
-                <span className="flex items-center gap-1.5 rounded-full bg-green-50 px-3.5 py-2 text-sm font-medium text-green-700">
+                <span className="flex items-center gap-1.5 rounded-[4px] bg-[#E7EFE4] px-3.5 py-2 text-sm font-medium text-[#2E7A44]">
                   <CheckIcon size={14} />
                   Done
                 </span>
@@ -580,19 +581,19 @@ export default function ReviewEditor({
 
         {/* Formatting toolbar */}
         {!readOnly && (
-          <div className="border-t border-[#f0e9dd]">
+          <div className="border-t border-[#EDE6D6]">
             <Toolbar
               editor={editor}
               extra={
                 role === "owner" ? (
                   <div className="flex items-center gap-0.5">
-                    <span className="mr-1 whitespace-nowrap rounded-full bg-[#fff0e8] px-2.5 py-1 text-[12px] font-semibold text-[#d4551a]">
+                    <span className="mr-1 whitespace-nowrap rounded-[4px] bg-[#FBEEE1] px-2.5 py-1 text-[12px] font-semibold text-[#d4551a]">
                       {pendingSuggestions} suggestion{pendingSuggestions === 1 ? "" : "s"}
                     </span>
                     <button
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => gotoSuggestion(-1)}
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-[#454545] hover:bg-[#f2f2f2]"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-[#4A443B] hover:bg-[#F4EEE1]"
                       title="Previous suggestion"
                     >
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m18 15-6-6-6 6" /></svg>
@@ -600,7 +601,7 @@ export default function ReviewEditor({
                     <button
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => gotoSuggestion(1)}
-                      className="flex h-8 w-8 items-center justify-center rounded-md text-[#454545] hover:bg-[#f2f2f2]"
+                      className="flex h-8 w-8 items-center justify-center rounded-md text-[#4A443B] hover:bg-[#F4EEE1]"
                       title="Next suggestion"
                     >
                       <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round"><path d="m6 9 6 6 6-6" /></svg>
@@ -626,21 +627,21 @@ export default function ReviewEditor({
                     <button
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => editor.commands.acceptAllChanges()}
-                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-[#454545] hover:bg-[#f2f2f2]"
+                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-[#4A443B] hover:bg-[#F4EEE1]"
                     >
                       Accept all
                     </button>
                     <button
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => editor.commands.rejectAllChanges()}
-                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-[#454545] hover:bg-[#f2f2f2]"
+                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-[#4A443B] hover:bg-[#F4EEE1]"
                     >
                       Reject all
                     </button>
                     <button
                       onMouseDown={(e) => e.preventDefault()}
                       onClick={() => setPreviewOpen(true)}
-                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-[#454545] hover:bg-[#f2f2f2]"
+                      className="flex h-8 items-center rounded-md px-2 text-[13px] font-medium text-[#4A443B] hover:bg-[#F4EEE1]"
                       title="See the draft with every suggestion accepted"
                     >
                       Preview
@@ -657,7 +658,8 @@ export default function ReviewEditor({
       {lockedBy && (
         <div className="border-b border-[#fde68a] bg-[#fffbeb]">
           <p className="mx-auto max-w-[680px] px-4 py-2.5 text-[13px] leading-snug text-[#92400e]">
-            🔒 <strong>{lockedBy}</strong> is editing right now. This session allows one editor at a
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "inline", verticalAlign: "-1px", marginRight: 4 }}><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+            <strong>{lockedBy}</strong> is editing right now. This session allows one editor at a
             time, so you can read along and comment until they pause. The page updates automatically.
           </p>
         </div>
@@ -665,10 +667,10 @@ export default function ReviewEditor({
 
       {/* Guest hint */}
       {role === "guest" && !readOnly && !lockedBy && (
-        <div className="border-b border-[#ffe1d1] bg-[#fff7f2]">
-          <p className="mx-auto max-w-[680px] px-4 py-2.5 text-[13px] leading-snug text-[#8a4a22]">
+        <div className="border-b border-[#F2DDC8] bg-[#FBF1E6]">
+          <p className="mx-auto max-w-[680px] px-4 py-2.5 text-[13px] leading-snug text-[#7C4A22]">
             You&apos;re suggesting as <strong>{userName}</strong>. Your edits appear as tracked changes for the
-            author to accept or reject. Select text and hit 💬 to comment. Everything saves automatically.
+            author to accept or reject. Select text and hit Comment to discuss it. Everything saves automatically.
           </p>
         </div>
       )}
@@ -678,14 +680,14 @@ export default function ReviewEditor({
         <main className="mx-auto w-full max-w-[720px] py-8">
           <div className="sheet px-6 py-10 sm:px-10">
             <h1
-              className="font-serif-post mb-8 text-[32px] font-bold leading-tight tracking-tight"
+              className="font-serif-post mb-8 text-[36px] font-medium leading-tight tracking-tight"
             >
               {title ?? "Untitled draft"}
             </h1>
             <div className="prose-container pb-6">
               <EditorContent editor={editor} />
             </div>
-            <p className="border-t border-[#f0e9dd] pt-3 text-right text-xs text-[#b5a793]">
+            <p className="border-t border-[#EDE6D6] pt-3 text-right text-xs text-[#A89C88]">
               {wordCount.toLocaleString()} {wordCount === 1 ? "word" : "words"}
             </p>
           </div>
@@ -698,7 +700,7 @@ export default function ReviewEditor({
               {activeMarkId && (
                 <div
                   ref={composerRef}
-                  className="mb-3 rounded-xl border border-[#ffb48a] bg-white p-3 shadow-[0_4px_14px_rgba(255,103,25,0.12)]"
+                  className="mb-3 rounded-lg border border-[#F0A878] bg-white p-3"
                   style={
                     typeof window !== "undefined" && window.innerWidth >= 1024
                       ? { marginTop: composerOffset }
@@ -724,7 +726,7 @@ export default function ReviewEditor({
                         ? "Overall thoughts on the draft…"
                         : "Write your comment…"
                     }
-                    className="w-full rounded-lg border border-[#e7ddcf] bg-white p-2.5 text-sm outline-none focus:border-[#ff6719]"
+                    className="w-full rounded-lg border border-[#E1D8C5] bg-white p-2.5 text-sm outline-none focus:border-[#ff6719]"
                     rows={3}
                   />
                   <div className="mt-2 flex gap-2">
@@ -738,10 +740,10 @@ export default function ReviewEditor({
                 </div>
               )}
 
-              <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#9b9b9b]">
+              <h3 className="mb-3 text-[13px] font-semibold uppercase tracking-wide text-[#94897A]">
                 Comments{openComments.length > 0 ? ` (${openComments.length})` : ""}
               </h3>
-              {openComments.length === 0 && <p className="text-sm text-[#b5b5b5]">No comments yet.</p>}
+              {openComments.length === 0 && <p className="text-sm text-[#ABA091]">No comments yet.</p>}
 
               {generalComments.length > 0 && (
                 <div className="mb-2.5 space-y-2.5">
@@ -751,19 +753,19 @@ export default function ReviewEditor({
 
               {resolvedComments.length > 0 && (
                 <details className="pb-2">
-                  <summary className="cursor-pointer text-xs text-[#9b9b9b]">
+                  <summary className="cursor-pointer text-xs text-[#94897A]">
                     {resolvedComments.length} resolved
                   </summary>
                   <div className="mt-2 space-y-2 opacity-60">
                     {resolvedComments.map((c) => (
-                      <div key={c.id} className="rounded-xl border border-[#eee] bg-white p-3.5 text-sm">
+                      <div key={c.id} className="rounded-lg border border-[#EDE6D6] bg-white p-3.5 text-sm">
                         <div className="flex items-center justify-between">
                           <span className="font-semibold">{c.authorName}</span>
-                          <button onClick={() => void resolve(c.id, false)} className="text-xs text-[#9b9b9b] hover:underline">
+                          <button onClick={() => void resolve(c.id, false)} className="text-xs text-[#94897A] hover:underline">
                             Reopen
                           </button>
                         </div>
-                        <p className="text-[#9b9b9b] line-through">{c.body}</p>
+                        <p className="text-[#94897A] line-through">{c.body}</p>
                       </div>
                     ))}
                   </div>
@@ -788,7 +790,7 @@ export default function ReviewEditor({
           onClick={() => setPreviewOpen(false)}
         >
           <div className="mx-auto w-full max-w-[720px]" onClick={(e) => e.stopPropagation()}>
-            <div className="mb-3 flex items-center justify-between gap-3 rounded-full bg-[#241812] px-5 py-2.5 text-sm text-[#f7f1e8]">
+            <div className="mb-3 flex items-center justify-between gap-3 rounded-lg bg-[#232019] px-5 py-2.5 text-sm text-[#f7f1e8]">
               <span className="min-w-0 truncate">Preview with every suggestion accepted</span>
               <button
                 onClick={() => setPreviewOpen(false)}
@@ -798,7 +800,7 @@ export default function ReviewEditor({
               </button>
             </div>
             <div className="sheet px-6 py-10 sm:px-10">
-              <h1 className="font-serif-post mb-8 text-[32px] font-bold leading-tight tracking-tight">
+              <h1 className="font-serif-post mb-8 text-[36px] font-medium leading-tight tracking-tight">
                 {title ?? "Untitled draft"}
               </h1>
               <div className="prose-container">

@@ -7,12 +7,12 @@
 
 function StepIcon({ kind }: { kind: "connect" | "share" | "pull" }) {
   const common = {
-    width: 26,
-    height: 26,
+    width: 22,
+    height: 22,
     viewBox: "0 0 24 24",
     fill: "none",
-    stroke: "#FF6719",
-    strokeWidth: 1.9,
+    stroke: "#232019",
+    strokeWidth: 1.7,
     strokeLinecap: "round" as const,
     strokeLinejoin: "round" as const,
     "aria-hidden": true,
@@ -63,17 +63,15 @@ const STEPS = [
 
 export function DemoSteps() {
   return (
-    <div className="mx-auto grid max-w-2xl gap-4 text-sm sm:grid-cols-3">
+    <div className="grid gap-8 text-sm sm:grid-cols-3 sm:gap-6">
       {STEPS.map((s, i) => (
-        <div key={s.title} className="rounded-xl border border-[#e7ddcf] bg-white p-4">
-          <div className="flex items-center gap-2">
+        <div key={s.title} className="border-t-2 border-[#232019] pt-3">
+          <div className="flex items-baseline justify-between">
+            <span className="font-serif-post text-2xl italic text-[#d4551a]">0{i + 1}</span>
             <StepIcon kind={s.kind} />
-            <span className="flex h-6 w-6 items-center justify-center rounded-full bg-[#ff6719] text-xs font-bold text-white">
-              {i + 1}
-            </span>
           </div>
-          <p className="mt-2 font-semibold">{s.title}</p>
-          <p className="mt-1 text-[#6b6b6b]">{s.body}</p>
+          <p className="font-serif-post mt-2 text-lg font-medium">{s.title}</p>
+          <p className="mt-1 leading-relaxed text-[#5E574B]">{s.body}</p>
         </div>
       ))}
     </div>
@@ -122,9 +120,9 @@ export default function Demo() {
         </div>
 
         <p className="demo-caption">
-          <span className="demo-legend demo-legend-ins" /> suggested insertion
-          <span className="demo-legend demo-legend-del" /> suggested deletion
-          <span className="demo-legend demo-legend-com" /> comment
+          <span className="whitespace-nowrap"><span className="demo-legend demo-legend-ins" /> suggested insertion</span>
+          <span className="whitespace-nowrap"><span className="demo-legend demo-legend-del" /> suggested deletion</span>
+          <span className="whitespace-nowrap"><span className="demo-legend demo-legend-com" /> comment</span>
         </p>
       </div>
     </section>

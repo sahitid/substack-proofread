@@ -6,7 +6,7 @@
 
 function Tick({ size = 13 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M4 12.5 9.5 18 20 6.5" />
     </svg>
   );
@@ -14,7 +14,7 @@ function Tick({ size = 13 }: { size?: number }) {
 
 function Ex({ size = 13 }: { size?: number }) {
   return (
-    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       <path d="M6 6l12 12M18 6L6 18" />
     </svg>
   );
@@ -22,10 +22,10 @@ function Ex({ size = 13 }: { size?: number }) {
 
 function Card({ title, blurb, children }: { title: string; blurb: string; children: React.ReactNode }) {
   return (
-    <div className="flex flex-col rounded-2xl border border-[#e7ddcf] bg-white p-4 shadow-[0_2px_10px_rgba(0,0,0,0.04)]">
+    <div className="flex flex-col rounded-lg border border-[#E1D8C5] bg-white p-4">
       <div className="f-stage">{children}</div>
       <p className="mt-3 font-semibold">{title}</p>
-      <p className="mt-1 text-sm leading-snug text-[#6b6b6b]">{blurb}</p>
+      <p className="mt-1 text-sm leading-snug text-[#5E574B]">{blurb}</p>
     </div>
   );
 }
@@ -33,12 +33,11 @@ function Card({ title, blurb, children }: { title: string; blurb: string; childr
 export default function Features() {
   return (
     <section className="pb-16">
-      <h2
-        className="font-serif-post mb-2 text-center text-[26px] font-bold tracking-tight"
-      >
-        Everything a second pair of eyes needs.
+      <hr className="rule mb-12" />
+      <h2 className="font-serif-post mb-2 text-[30px] font-medium leading-tight tracking-tight">
+        Everything a <em className="text-[#d4551a]">second pair of eyes</em> needs.
       </h2>
-      <p className="mx-auto mb-8 max-w-md text-center text-sm text-[#6b6b6b]">
+      <p className="mb-8 max-w-md text-sm leading-relaxed text-[#5E574B]">
         Real suggesting, real comments, real history. No accounts for your friends, no copy-paste for
         you.
       </p>
@@ -97,7 +96,7 @@ export default function Features() {
             <span className="f-switch"><span className="f-knob" /></span>
             <span className="f-mode-label f-mode-b">One at a time</span>
           </div>
-          <p className="f-lock">🔒 Sahiti is editing. You can read along.</p>
+          <p className="f-lock"><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ display: "inline", verticalAlign: "-1px", marginRight: 4 }}><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>Sahiti is editing. You can read along.</p>
         </Card>
 
         {/* 6 ── Lossless round trip */}

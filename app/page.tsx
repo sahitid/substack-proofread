@@ -37,19 +37,19 @@ function DraftBadges({ d }: { d: DraftRow }) {
   return (
     <span className="flex shrink-0 items-center gap-1.5">
       {d.is_published ? (
-        <span className="rounded-full bg-green-50 px-2 py-0.5 text-[11px] font-semibold text-green-700">
+        <span className="rounded-[4px] bg-[#E7EFE4] px-2 py-0.5 text-[11px] font-semibold text-[#2E7A44]">
           PUBLISHED{shortDate(d.post_date ?? d.email_sent_at) ? ` · ${shortDate(d.post_date ?? d.email_sent_at)}` : ""}
         </span>
       ) : (
-        <span className="rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]">DRAFT</span>
+        <span className="rounded-[4px] bg-[#FBEEE1] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]">DRAFT</span>
       )}
       {d.type && d.type !== "newsletter" && (
-        <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px] font-medium text-[#6b6b6b]">
+        <span className="rounded-[4px] bg-[#F4EEE1] px-2 py-0.5 text-[11px] font-medium text-[#5E574B]">
           {d.type.toUpperCase()}
         </span>
       )}
       {d.audience === "only_paid" && (
-        <span className="rounded-full bg-[#f2f2f2] px-2 py-0.5 text-[11px] font-medium text-[#6b6b6b]">PAID ONLY</span>
+        <span className="rounded-[4px] bg-[#F4EEE1] px-2 py-0.5 text-[11px] font-medium text-[#5E574B]">PAID ONLY</span>
       )}
     </span>
   );
@@ -61,7 +61,7 @@ function DraftMeta({ d }: { d: DraftRow }) {
   if (d.is_published && typeof d.reaction_count === "number") parts.push(`${d.reaction_count} likes`);
   if (d.is_published && typeof d.comment_count === "number") parts.push(`${d.comment_count} comments`);
   if (parts.length === 0) return null;
-  return <p className="mt-1 text-xs text-[#9b9b9b]">{parts.join(" · ")}</p>;
+  return <p className="mt-1 text-xs text-[#94897A]">{parts.join(" · ")}</p>;
 }
 
 export default function Home() {
@@ -94,7 +94,7 @@ export default function Home() {
 
   return (
     <div className="flex min-h-screen flex-col">
-      <header className="border-b border-[#e7ddcf] bg-white">
+      <header className="border-b border-[#E1D8C5] bg-[#FAF6EB]">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between px-4">
           {/* The logo always goes home to the landing page, staying logged in. */}
           <button
@@ -115,7 +115,7 @@ export default function Home() {
                   Your drafts
                 </button>
               ) : (
-                <span className="hidden text-sm text-[#9b9b9b] sm:inline">{conn.subdomain}.substack.com</span>
+                <span className="hidden text-sm text-[#94897A] sm:inline">{conn.subdomain}.substack.com</span>
               )}
               <button
                 onClick={() => {
@@ -123,7 +123,7 @@ export default function Home() {
                   setConn(null);
                   setShowLanding(false);
                 }}
-                className="text-sm text-[#6b6b6b] hover:text-[#1a1a1a]"
+                className="text-sm text-[#5E574B] hover:text-[#232019]"
               >
                 Log out
               </button>
@@ -149,13 +149,13 @@ export default function Home() {
         <Workspace conn={conn!} />
       )}
 
-      <footer className="border-t border-[#efe7da] py-6 text-center text-sm text-[#9b9b9b]">
+      <footer className="border-t border-[#E9E1D0] py-6 text-center text-sm text-[#94897A]">
         made with <span className="mx-0.5">🧡</span> by a{" "}
         <a
           href="https://sahiti.dev"
           target="_blank"
           rel="noopener noreferrer"
-          className="font-medium text-[#6b6b6b] underline decoration-[#ff6719] underline-offset-4 hover:text-[#1a1a1a]"
+          className="font-medium text-[#5E574B] underline decoration-[#ff6719] underline-offset-4 hover:text-[#232019]"
         >
           storyteller
         </a>
@@ -165,6 +165,26 @@ export default function Home() {
 }
 
 /* ── Public landing + connect ─────────────────────────────────── */
+
+/** A proofreader's insertion loop, drawn by hand: the hero's only ornament. */
+function HeroLoop() {
+  return (
+    <svg
+      viewBox="0 0 260 190"
+      fill="none"
+      aria-hidden="true"
+      className="pointer-events-none absolute right-2 top-16 hidden w-52 text-[#232019] opacity-60 lg:block"
+    >
+      <path
+        d="M16 158 C 44 108, 90 64, 128 76 C 160 86, 154 126, 124 122 C 94 118, 100 74, 138 54 C 178 33, 214 44, 244 22"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        strokeLinecap="round"
+      />
+      <path d="M244 22 l-13 1.5 M244 22 l-5 12" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" />
+    </svg>
+  );
+}
 
 function Landing({
   onConnected,
@@ -203,35 +223,42 @@ function Landing({
   };
 
   return (
-    <main className="mx-auto w-full max-w-5xl flex-1 px-3 sm:px-4">
-      {/* Dark curtain hero, ReadMe-style: the product floats inside it */}
-      <section className="curtain mt-3 rounded-[28px] px-4 pb-12 pt-14 text-center sm:px-10 sm:pb-16">
-        <h1
-          className="font-serif-post mx-auto max-w-2xl text-[34px] font-bold leading-[1.12] tracking-tight text-[#fdf9f2] sm:text-[52px]"
-        >
-          Get your Substack draft <span className="doodle">proofread</span>.
+    <main className="mx-auto w-full max-w-5xl flex-1 px-4 sm:px-6">
+      {/* Editorial hero: ink on paper, one italic accent, a proofreader's loop */}
+      <section className="relative pb-12 pt-14 sm:pb-16 sm:pt-24">
+        <HeroLoop />
+        <h1 className="font-serif-post max-w-3xl text-[44px] font-medium leading-[1.06] tracking-tight sm:text-[74px]">
+          Get your Substack draft <em className="doodle">proofread</em>.
         </h1>
-        <p className="mx-auto mt-5 max-w-md text-lg leading-relaxed text-[#cdbdac]">
+        <p className="mt-6 max-w-xl text-lg leading-relaxed text-[#5E574B]">
           Share a link. Friends suggest edits and leave comments, just like Google Docs. Pull it all
           back into Substack with footnotes, headers, and images intact.
         </p>
-        {connectedAs ? (
-          <button onClick={onBackToDrafts} className="btn-orange mt-7 px-6 py-2.5">
-            Go to your drafts
-          </button>
-        ) : (
-          <a href="#connect" className="btn-orange mt-7 inline-block px-6 py-2.5">
-            Log in with Substack
+        <div className="mt-8 flex flex-wrap items-center gap-3">
+          {connectedAs ? (
+            <button onClick={onBackToDrafts} className="btn-orange px-6 py-2.5">
+              Go to your drafts
+            </button>
+          ) : (
+            <a href="#connect" className="btn-orange inline-block px-6 py-2.5">
+              Log in with Substack
+            </a>
+          )}
+          <a href="#demo" className="btn-ghost inline-block px-6 py-2.5">
+            See it in action
           </a>
-        )}
-
-        <div className="mt-12 text-left">
-          <Demo />
         </div>
       </section>
 
+      <hr className="rule" />
+
+      <section id="demo" className="scroll-mt-20 py-12 sm:py-16">
+        <Demo />
+      </section>
+
       <div className="mx-auto max-w-3xl">
-        <section className="py-14">
+        <hr className="rule" />
+        <section className="py-12 sm:py-14">
           <DemoSteps />
         </section>
 
@@ -239,7 +266,7 @@ function Landing({
 
       <section id="connect" className="mx-auto max-w-md scroll-mt-20 pb-20">
         {connectedAs ? (
-          <div className="rounded-2xl border border-[#ffb48a] bg-[#fffaf7] p-5 text-center">
+          <div className="rounded-lg border border-[#F0A878] bg-white p-5 text-center">
             <p className="font-semibold">
               You&apos;re logged in as {connectedAs}.substack.com
             </p>
@@ -248,9 +275,9 @@ function Landing({
             </button>
           </div>
         ) : (
-        <form onSubmit={connect} className="rounded-2xl border border-[#e7ddcf] p-5 shadow-[0_2px_8px_rgba(0,0,0,0.04)]">
+        <form onSubmit={connect} className="rounded-lg border border-[#E1D8C5] bg-white p-5">
           <p className="font-semibold">Log in with Substack</p>
-          <p className="mt-1 text-sm text-[#6b6b6b]">
+          <p className="mt-1 text-sm text-[#5E574B]">
             No account to create. Your publication plus your Substack session is all we need.
           </p>
           <div className="mt-3 flex items-center gap-1.5">
@@ -259,9 +286,9 @@ function Landing({
               onChange={(e) => setSubdomain(e.target.value)}
               placeholder="yournewsletter"
               required
-              className="min-w-0 flex-1 rounded-lg border border-[#e7ddcf] px-3 py-2 outline-none focus:border-[#ff6719]"
+              className="min-w-0 flex-1 rounded-lg border border-[#E1D8C5] px-3 py-2 outline-none focus:border-[#ff6719]"
             />
-            <span className="text-sm text-[#6b6b6b]">.substack.com</span>
+            <span className="text-sm text-[#5E574B]">.substack.com</span>
           </div>
           <textarea
             value={cookie}
@@ -269,14 +296,14 @@ function Landing({
             placeholder="substack.sid cookie value (starts with s%3A…)"
             required
             rows={2}
-            className="mt-2 w-full rounded-lg border border-[#e7ddcf] p-3 font-mono text-xs outline-none focus:border-[#ff6719]"
+            className="mt-2 w-full rounded-lg border border-[#E1D8C5] p-3 font-mono text-xs outline-none focus:border-[#ff6719]"
           />
           <button disabled={busy} className="btn-orange mt-3 w-full py-2.5">
             {busy ? "Logging in…" : "Log in"}
           </button>
           {error && <p className="mt-2 text-sm text-red-600">{error}</p>}
 
-          <details className="mt-4 text-sm text-[#454545]">
+          <details className="mt-4 text-sm text-[#4A443B]">
             <summary className="cursor-pointer font-medium">Where do I find the cookie? (~30 seconds)</summary>
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               <li>Open <strong>substack.com</strong> while logged in.</li>
@@ -287,10 +314,11 @@ function Landing({
               </li>
             </ol>
           </details>
-          <p className="mt-3 border-t border-[#f0e9dd] pt-3 text-xs leading-relaxed text-[#9b9b9b]">
-            🔒 Your cookie is saved only in this browser and sent per-request to fetch or update your drafts.
+          <p className="mt-3 flex gap-2 border-t border-[#EDE6D6] pt-3 text-xs leading-relaxed text-[#94897A]">
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" className="mt-0.5 shrink-0"><rect x="4" y="10" width="16" height="11" rx="2" /><path d="M8 10V7a4 4 0 0 1 8 0v3" /></svg>
+            <span>Your cookie is saved only in this browser and sent per-request to fetch or update your drafts.
             Our servers never store it. This uses Substack&apos;s unofficial API, which works today but could
-            break if Substack changes things.
+            break if Substack changes things.</span>
           </p>
         </form>
         )}
@@ -425,10 +453,10 @@ function Workspace({ conn }: { conn: Connection }) {
     const extras: string[] = [];
     if (a && a.openComments > 0) extras.push(`${a.openComments} comment${a.openComments === 1 ? "" : "s"}`);
     if (a && a.othersHere.length > 0) extras.push(`${a.othersHere[0]}${a.othersHere.length > 1 ? ` +${a.othersHere.length - 1}` : ""} here now`);
-    if (a?.doneReviewers?.length) extras.push(`${a.doneReviewers[0]}${a.doneReviewers.length > 1 ? ` +${a.doneReviewers.length - 1}` : ""} done ✓`);
+    if (a?.doneReviewers?.length) extras.push(`${a.doneReviewers[0]}${a.doneReviewers.length > 1 ? ` +${a.doneReviewers.length - 1}` : ""} done`);
     return (
       <span
-        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]"
+        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-[4px] bg-[#FBEEE1] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]"
         title="Friends with the link can suggest edits right now"
       >
         <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6719]" />
@@ -442,9 +470,9 @@ function Workspace({ conn }: { conn: Connection }) {
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
       {error && <p className="rounded-lg bg-red-50 p-4 text-sm text-red-700">{error}</p>}
       {!drafts && !error ? (
-        <p className="py-10 text-center text-[#9b9b9b]">Loading your Substack drafts…</p>
+        <p className="py-10 text-center text-[#94897A]">Loading your Substack drafts…</p>
       ) : drafts && drafts.length === 0 ? (
-        <p className="py-10 text-center text-[#9b9b9b]">No posts found on your publication.</p>
+        <p className="py-10 text-center text-[#94897A]">No posts found on your publication.</p>
       ) : (
         (() => {
           const unpublished = (drafts ?? []).filter((d) => !d.is_published);
@@ -452,28 +480,28 @@ function Workspace({ conn }: { conn: Connection }) {
           const orphanSessions = sessions.filter((s) => !(drafts ?? []).some((d) => d.id === s.draftId));
           return (
             <>
-              <div className="mb-1 flex items-end justify-between gap-4 border-b border-[#e7ddcf] pb-3">
+              <div className="mb-1 flex items-end justify-between gap-4 border-b border-[#E1D8C5] pb-3">
                 <h2
-                  className="font-serif-post text-[30px] font-bold leading-none tracking-tight"
+                  className="font-serif-post text-[34px] font-medium leading-none tracking-tight"
                 >
-                  Your <em className="font-normal italic">drafts</em>
+                  Your <em className="italic text-[#d4551a]">drafts</em>
                   {unpublished.length > 0 && (
-                    <span className="ml-2 align-middle text-base font-normal not-italic text-[#9b9b9b]">
+                    <span className="ml-2 align-middle text-base font-normal not-italic text-[#94897A]">
                       {unpublished.length}
                     </span>
                   )}
                 </h2>
-                <div className="flex items-center gap-1 rounded-full border border-[#e7ddcf] bg-white p-0.5" role="group" aria-label="View">
+                <div className="flex items-center gap-0.5 rounded-lg border border-[#E1D8C5] bg-white p-0.5" role="group" aria-label="View">
                   <button
                     onClick={() => switchView("list")}
-                    className={"rounded-full px-2.5 py-1.5 transition-colors " + (view === "list" ? "bg-[#241812] text-white" : "text-[#9b9b9b] hover:text-[#1a1a1a]")}
+                    className={"rounded-md px-2.5 py-1.5 transition-colors " + (view === "list" ? "bg-[#232019] text-white" : "text-[#94897A] hover:text-[#232019]")}
                     title="List view"
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round"><line x1="4" y1="6" x2="20" y2="6"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="18" x2="20" y2="18"/></svg>
                   </button>
                   <button
                     onClick={() => switchView("tiles")}
-                    className={"rounded-full px-2.5 py-1.5 transition-colors " + (view === "tiles" ? "bg-[#241812] text-white" : "text-[#9b9b9b] hover:text-[#1a1a1a]")}
+                    className={"rounded-md px-2.5 py-1.5 transition-colors " + (view === "tiles" ? "bg-[#232019] text-white" : "text-[#94897A] hover:text-[#232019]")}
                     title="Tile view"
                   >
                     <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round"><rect x="4" y="4" width="7" height="7" rx="1.5"/><rect x="13" y="4" width="7" height="7" rx="1.5"/><rect x="4" y="13" width="7" height="7" rx="1.5"/><rect x="13" y="13" width="7" height="7" rx="1.5"/></svg>
@@ -482,17 +510,15 @@ function Workspace({ conn }: { conn: Connection }) {
               </div>
 
               {sessions.length === 0 && unpublished.length > 0 && (
-                <div className="mt-5 flex items-center gap-3 rounded-xl border border-[#ffd9c2] bg-[#fff7f2] px-4 py-3 text-sm text-[#8a4a22]">
-                  <span className="text-base">👋</span>
-                  <span>
-                    Pick a draft and hit <strong>Send for proofreading</strong> to get a link your friends can
-                    suggest edits on. Nothing touches Substack until you push it back.
-                  </span>
+                <div className="mt-5 border-l-2 border-[#ff6719] py-1 pl-4 text-sm text-[#4A443B]">
+                  <span className="font-serif-post italic">New here? </span>
+                  Pick a draft and hit <strong>Send for proofreading</strong> to get a link your friends can
+                  suggest edits on. Nothing touches Substack until you push it back.
                 </div>
               )}
 
               {unpublished.length === 0 && (
-                <p className="py-6 text-sm text-[#9b9b9b]">
+                <p className="py-6 text-sm text-[#94897A]">
                   No unpublished drafts right now. Start one on Substack and it will show up here.
                 </p>
               )}
@@ -501,7 +527,7 @@ function Workspace({ conn }: { conn: Connection }) {
                 className={
                   view === "tiles"
                     ? "grid gap-4 pt-5 sm:grid-cols-2"
-                    : "divide-y divide-[#e7ddcf]"
+                    : "divide-y divide-[#E1D8C5]"
                 }
               >
                 {unpublished.map((d) => {
@@ -511,10 +537,8 @@ function Workspace({ conn }: { conn: Connection }) {
                     <li
                       key={d.id}
                       className={
-                        "flex flex-col rounded-2xl border bg-white p-5 transition-all hover:-translate-y-0.5 " +
-                        (s
-                          ? "border-[#ffb48a] shadow-[0_2px_14px_rgba(255,103,25,0.13)]"
-                          : "border-[#e7ddcf] shadow-[0_1px_3px_rgba(93,64,28,0.05)] hover:shadow-[0_6px_18px_rgba(93,64,28,0.09)]")
+                        "flex flex-col rounded-lg border bg-white p-5 transition-colors " +
+                        (s ? "border-[#F0A878]" : "border-[#E1D8C5] hover:border-[#B5A88F]")
                       }
                     >
                       <div className="mb-2">{s ? <ActiveChip s={s} /> : <DraftBadges d={d} />}</div>
@@ -525,7 +549,7 @@ function Workspace({ conn }: { conn: Connection }) {
                         {d.draft_title || "Untitled"}
                       </p>
                       {d.draft_subtitle && (
-                        <p className="mt-1 line-clamp-2 text-sm leading-snug text-[#6b6b6b]">{d.draft_subtitle}</p>
+                        <p className="mt-1 line-clamp-2 text-sm leading-snug text-[#5E574B]">{d.draft_subtitle}</p>
                       )}
                       <DraftMeta d={d} />
                       <div className="mt-auto pt-4">
@@ -538,7 +562,7 @@ function Workspace({ conn }: { conn: Connection }) {
                       key={d.id}
                       className={
                         "group flex flex-col gap-3 py-4 sm:flex-row sm:items-center sm:justify-between " +
-                        (s ? "-mx-4 rounded-xl border-l-[3px] border-l-[#ff6719] bg-[#fffaf7] px-4" : "")
+                        (s ? "-mx-4 rounded-lg border-l-2 border-l-[#ff6719] bg-[#FDF8F0] px-4" : "")
                       }
                     >
                       <div className="min-w-0 flex-1">
@@ -551,7 +575,7 @@ function Workspace({ conn }: { conn: Connection }) {
                           </p>
                           {s ? <ActiveChip s={s} /> : <DraftBadges d={d} />}
                         </div>
-                        {d.draft_subtitle && <p className="mt-0.5 truncate text-sm text-[#6b6b6b]">{d.draft_subtitle}</p>}
+                        {d.draft_subtitle && <p className="mt-0.5 truncate text-sm text-[#5E574B]">{d.draft_subtitle}</p>}
                         <DraftMeta d={d} />
                       </div>
                       <DraftActions d={d} s={s} />
@@ -563,15 +587,15 @@ function Workspace({ conn }: { conn: Connection }) {
               {orphanSessions.length > 0 && (
                 <section className="mt-10">
                   <h2
-                    className="font-serif-post mb-3 border-b border-[#e7ddcf] pb-3 text-[22px] font-bold leading-none tracking-tight"
+                    className="font-serif-post mb-3 border-b border-[#E1D8C5] pb-3 text-[24px] font-medium leading-none tracking-tight"
                   >
-                    Sessions for <em className="font-normal italic">older drafts</em>
+                    Sessions for <em className="italic">older drafts</em>
                   </h2>
                   <ul className="space-y-2">
                     {orphanSessions.map((s) => (
                       <li
                         key={s.id}
-                        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl border border-[#ffb48a] bg-[#fffaf7] px-4 py-3 text-sm"
+                        className="flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border border-[#F0A878] bg-[#FDF8F0] px-4 py-3 text-sm"
                       >
                         <ActiveChip s={s} />
                         <span
@@ -582,10 +606,10 @@ function Workspace({ conn }: { conn: Connection }) {
                         <a href={`/review/${s.id}#${s.ownerToken}`} className="font-semibold text-[#d4551a] hover:underline">
                           Review proofread
                         </a>
-                        <button onClick={() => copyLink(s)} className="text-[#6b6b6b] hover:underline">
+                        <button onClick={() => copyLink(s)} className="text-[#5E574B] hover:underline">
                           {copied === s.id ? "Copied!" : "Copy link"}
                         </button>
-                        <button onClick={() => void deleteSession(s)} className="text-[#9b9b9b] hover:text-red-600">
+                        <button onClick={() => void deleteSession(s)} className="text-[#94897A] hover:text-red-600">
                           End
                         </button>
                       </li>
@@ -597,18 +621,18 @@ function Workspace({ conn }: { conn: Connection }) {
               {published.length > 0 && (
                 <details className="mt-10">
                   <summary
-                    className="font-serif-post cursor-pointer border-b border-[#e7ddcf] pb-3 text-[22px] font-bold leading-none tracking-tight marker:text-[#c9b9a4]"
+                    className="font-serif-post cursor-pointer border-b border-[#E1D8C5] pb-3 text-[24px] font-medium leading-none tracking-tight marker:text-[#c9b9a4]"
                   >
-                    Already <em className="font-normal italic">published</em>
-                    <span className="ml-2 align-middle text-sm font-normal not-italic text-[#9b9b9b]">
+                    Already <em className="italic">published</em>
+                    <span className="ml-2 align-middle text-sm font-normal not-italic text-[#94897A]">
                       {published.length}
                     </span>
                   </summary>
-                  <p className="mt-2 text-xs text-[#b5b5b5]">
+                  <p className="mt-2 text-xs text-[#ABA091]">
                     Already live. Proofreading only works on unpublished drafts, so edits can never touch a published
                     post by accident.
                   </p>
-                  <ul className="mt-2 divide-y divide-[#efe7da]">
+                  <ul className="mt-2 divide-y divide-[#E9E1D0]">
                     {published.map((d) => (
                       <li key={d.id} className="py-4 opacity-80">
                         <div className="flex flex-wrap items-center gap-2">

@@ -18,7 +18,7 @@ const STYLES = [
 ] as const;
 
 function Divider() {
-  return <span className="mx-1 h-5 w-px bg-[#e6e6e6]" />;
+  return <span className="mx-1 h-5 w-px bg-[#E1D8C5]" />;
 }
 
 function ToolButton({
@@ -43,7 +43,7 @@ function ToolButton({
       title={title}
       className={
         "flex h-8 min-w-8 items-center justify-center rounded-md px-1.5 text-[15px] transition-colors " +
-        (active ? "bg-[#ffede3] text-[#d4551a]" : "text-[#454545] hover:bg-[#f2f2f2]") +
+        (active ? "bg-[#ffede3] text-[#d4551a]" : "text-[#4A443B] hover:bg-[#F4EEE1]") +
         (disabled ? " cursor-not-allowed opacity-35" : "")
       }
     >
@@ -159,19 +159,19 @@ export default function Toolbar({ editor, extra }: { editor: Editor; extra?: Rea
           type="button"
           onMouseDown={(e) => e.preventDefault()}
           onClick={() => setStyleOpen((o) => !o)}
-          className="flex h-8 items-center gap-1 rounded-md px-2 text-[13px] font-medium text-[#454545] hover:bg-[#f2f2f2]"
+          className="flex h-8 items-center gap-1 rounded-md px-2 text-[13px] font-medium text-[#4A443B] hover:bg-[#F4EEE1]"
         >
           {currentStyle}
           <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round"><path d="m6 9 6 6 6-6" /></svg>
         </button>
         {styleOpen && (
-          <div className="absolute left-0 top-9 z-30 w-44 rounded-xl border border-[#e7ddcf] bg-white py-1 shadow-lg">
+          <div className="absolute left-0 top-9 z-30 w-44 rounded-lg border border-[#E1D8C5] bg-white py-1 shadow-[0_6px_20px_rgba(35,32,25,0.12)]">
             {STYLES.map((s) => (
               <button
                 key={s.value}
                 onMouseDown={(e) => e.preventDefault()}
                 onClick={() => applyStyle(s.value)}
-                className="block w-full px-3 py-1.5 text-left text-sm hover:bg-[#f7f7f7]"
+                className="block w-full px-3 py-1.5 text-left text-sm hover:bg-[#F8F4EA]"
                 style={
                   s.value === "p"
                     ? undefined

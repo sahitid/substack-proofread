@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
-import { Geist, Spectral } from "next/font/google";
+import { EB_Garamond, Public_Sans } from "next/font/google";
 import Toaster from "@/components/Toast";
 import "./globals.css";
 
-const geistSans = Geist({
+const publicSans = Public_Sans({
   variable: "--font-geist-sans",
   subsets: ["latin"],
 });
 
-const spectral = Spectral({
+const garamond = EB_Garamond({
   variable: "--font-serif",
   subsets: ["latin"],
-  weight: ["400", "500", "600", "700"],
   style: ["normal", "italic"],
 });
 
@@ -26,8 +25,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${spectral.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-white text-[#1a1a1a]">
+    <html lang="en" className={`${publicSans.variable} ${garamond.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col bg-[#FAF6EB] text-[#232019]">
         {children}
         <Toaster />
       </body>

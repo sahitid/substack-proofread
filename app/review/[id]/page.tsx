@@ -70,13 +70,13 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
     return (
       <main className="flex min-h-screen flex-col items-center justify-center px-4 text-center">
         <Logo size={34} textClassName="text-3xl" />
-        <p className="mt-6 max-w-md text-[#454545]">{error}</p>
+        <p className="mt-6 max-w-md text-[#4A443B]">{error}</p>
         <a href="/" className="btn-orange mt-6 px-5 py-2 text-sm">Go home</a>
       </main>
     );
   }
   if (!session || !comments || !ownerToken) {
-    return <main className="flex min-h-screen items-center justify-center text-[#9b9b9b]">Opening the draft…</main>;
+    return <main className="flex min-h-screen items-center justify-center text-[#94897A]">Opening the draft…</main>;
   }
 
   const saveDoc = async (doc: PMNode, opts?: { keepalive?: boolean }) => {
@@ -169,13 +169,13 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
       {showHistory && (
         <div className="fixed inset-0 z-40 flex items-start justify-center bg-black/20 p-4 pt-24" onClick={() => setShowHistory(false)}>
           <div
-            className="w-full max-w-md rounded-2xl border border-[#e7ddcf] bg-white p-5 shadow-xl"
+            className="w-full max-w-md rounded-lg border border-[#E1D8C5] bg-white p-5 shadow-[0_10px_30px_rgba(35,32,25,0.12)]"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="mb-3 flex items-center justify-between">
-              <h2 className="font-bold">Version history</h2>
-              <button onClick={() => setShowHistory(false)} className="text-[#9b9b9b] hover:text-[#1a1a1a]">
-                ✕
+              <h2 className="font-serif-post text-lg font-medium">Version history</h2>
+              <button onClick={() => setShowHistory(false)} className="text-[#94897A] hover:text-[#232019]" aria-label="Close">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
               </button>
             </div>
             {historyError ? (
@@ -183,17 +183,17 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
                 Couldn&apos;t load history: {historyError}
               </p>
             ) : versions.length === 0 ? (
-              <p className="py-6 text-center text-sm text-[#9b9b9b]">Loading…</p>
+              <p className="py-6 text-center text-sm text-[#94897A]">Loading…</p>
             ) : (
-              <ul className="max-h-96 divide-y divide-[#f0f0f0] overflow-y-auto">
+              <ul className="max-h-96 divide-y divide-[#EDE6D6] overflow-y-auto">
                 {versions.map((v, i) => (
                   <li key={v.id} className="flex items-center justify-between gap-3 py-2.5 text-sm">
                     <div>
                       <p className="font-medium">{v.label}</p>
-                      <p className="text-xs text-[#9b9b9b]">{relTime(v.createdAt)}</p>
+                      <p className="text-xs text-[#94897A]">{relTime(v.createdAt)}</p>
                     </div>
                     {i === 0 ? (
-                      <span className="text-xs text-[#9b9b9b]">latest</span>
+                      <span className="text-xs text-[#94897A]">latest</span>
                     ) : (
                       session.status === "open" && (
                         <button onClick={() => void restoreVersion(v)} className="btn-ghost px-3 py-1 text-xs">
@@ -205,7 +205,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
                 ))}
               </ul>
             )}
-            <p className="mt-3 border-t border-[#f0e9dd] pt-3 text-xs text-[#9b9b9b]">
+            <p className="mt-3 border-t border-[#EDE6D6] pt-3 text-xs text-[#94897A]">
               Snapshots are taken when a session starts, about every 10 minutes while someone edits, before every
               push, and before every restore.
             </p>
@@ -242,8 +242,8 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
         ownerActions={(editor) =>
           session.status === "pushed" || pushState === "done" ? (
             <>
-              <button onClick={() => void toggleHistory()} className="btn-ghost px-4 py-2 text-sm" title="Version history">
-                🕘 History
+              <button onClick={() => void toggleHistory()} className="btn-ghost flex items-center gap-1.5 px-4 py-2 text-sm" title="Version history">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /><path d="M12 8v4.5l3 2" /></svg> History
               </button>
               <span className="flex items-center gap-1.5 text-sm font-medium text-green-700"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" /></svg>Pushed</span>
               <a
@@ -252,7 +252,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
                 rel="noopener noreferrer"
                 className="btn-orange px-4 py-2 text-sm"
               >
-                Open in Substack ↗
+                Open in Substack
               </a>
             </>
           ) : (
@@ -274,8 +274,8 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
                 <option value="open">Everyone edits at once</option>
                 <option value="single">One editor at a time</option>
               </select>
-              <button onClick={() => void toggleHistory()} className="btn-ghost px-4 py-2 text-sm" title="Version history">
-                🕘 History
+              <button onClick={() => void toggleHistory()} className="btn-ghost flex items-center gap-1.5 px-4 py-2 text-sm" title="Version history">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7" /><path d="M3 4v5h5" /><path d="M12 8v4.5l3 2" /></svg> History
               </button>
               <button onClick={copyShareLink} className="btn-ghost px-4 py-2 text-sm">
                 {copied ? "Copied!" : "Copy share link"}

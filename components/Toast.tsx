@@ -39,7 +39,7 @@ export default function Toaster() {
           key={t.id}
           role="status"
           className={
-            "pointer-events-auto max-w-md rounded-full px-4 py-2 text-sm font-medium shadow-lg " +
+            "pointer-events-auto max-w-md rounded-lg px-4 py-2 text-sm font-medium shadow-[0_6px_20px_rgba(35,32,25,0.18)] " +
             (t.tone === "error"
               ? "bg-red-600 text-white"
               : "bg-[#241812] text-[#f7f1e8]")
