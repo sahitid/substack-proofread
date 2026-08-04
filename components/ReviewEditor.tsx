@@ -3,6 +3,7 @@
 import { useEditor, EditorContent, type Editor } from "@tiptap/react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import Logo from "@/components/Logo";
+import { toast } from "@/components/Toast";
 import Toolbar from "@/components/Toolbar";
 import { editorExtensions } from "@/lib/editor/extensions";
 import type { PMNode } from "@/lib/editor/convert";
@@ -25,7 +26,7 @@ type Props = {
   /** guest = suggestion mode locked on; owner = direct edits + accept/reject controls */
   role: "guest" | "owner";
   readOnly?: boolean;
-  onSaveDoc: (doc: PMNode) => Promise<void>;
+  onSaveDoc: (doc: PMNode, opts?: { keepalive?: boolean }) => Promise<void>;
   onAddComment: (markId: string, body: string, parentId?: string) => Promise<CommentRow | null>;
   onResolveComment: (commentId: string, resolved: boolean) => Promise<void>;
   /** Primary action (push button etc.) rendered on the top-bar right, Substack "Continue" style. */
@@ -92,6 +93,8 @@ export default function ReviewEditor({
   const [comments, setComments] = useState<CommentRow[]>(initialComments);
   const [saveState, setSaveState] = useState<"saved" | "saving" | "dirty" | "error">("saved");
   const [activeMarkId, setActiveMarkId] = useState<string | null>(null);
+  const activeMarkIdRef = useRef<string | null>(null);
+  activeMarkIdRef.current = activeMarkId;
   const [draftComment, setDraftComment] = useState("");
   const saveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const saveStateRef = useRef(saveState);
@@ -129,7 +132,8 @@ export default function ReviewEditor({
     const flush = () => {
       if (saveTimer.current && editor) {
         clearTimeout(saveTimer.current);
-        void onSaveDoc(editor.getJSON() as PMNode);
+        // keepalive lets the request outlive the closing tab.
+        void onSaveDoc(editor.getJSON() as PMNode, { keepalive: true });
       }
     };
     window.addEventListener("beforeunload", flush);
@@ -172,11 +176,24 @@ export default function ReviewEditor({
         // Live sync: adopt others' changes whenever we have nothing unsaved.
         if (lastSyncedAt.current === null) {
           lastSyncedAt.current = d.updatedAt;
-        } else if (d.updatedAt > lastSyncedAt.current && saveStateRef.current === "saved") {
+        } else if (
+          d.updatedAt > lastSyncedAt.current &&
+          saveStateRef.current === "saved" &&
+          // Never swap the document under an active cursor or an open
+          // comment composer; we'll catch up on a later beat.
+          !editor.isFocused &&
+          !activeMarkIdRef.current
+        ) {
           const dr = await fetch(`/api/p/${shareToken}`);
           if (dr.ok && !stopped) {
             const dd = await dr.json();
+            const { from, to } = editor.state.selection;
+            const scrollX = window.scrollX;
+            const scrollY = window.scrollY;
             editor.commands.setContent(dd.doc, { emitUpdate: false });
+            const max = editor.state.doc.content.size;
+            editor.commands.setTextSelection({ from: Math.min(from, max), to: Math.min(to, max) });
+            window.scrollTo(scrollX, scrollY);
             if (Array.isArray(dd.comments)) setComments(dd.comments);
             lastSyncedAt.current = d.updatedAt;
           }
@@ -202,9 +219,13 @@ export default function ReviewEditor({
     if (!editor) return;
     const { from, to } = editor.state.selection;
     if (from === to) {
-      alert("Select some text to comment on first.");
+      toast("Select some text to comment on first.");
       return;
     }
+    // In one-editor-at-a-time mode the doc is read-only for watchers, but
+    // commenting must stay open; lift editability just for the mark.
+    const wasEditable = editor.isEditable;
+    if (!wasEditable) editor.setEditable(true);
     // Anchor the composer card beside the selected line, Google-Docs style.
     const selectionTop = editor.view.coordsAtPos(from).top;
     const railTop = railRef.current?.getBoundingClientRect().top ?? selectionTop;
@@ -212,6 +233,7 @@ export default function ReviewEditor({
 
     const markId = crypto.randomUUID();
     editor.chain().focus().setMark("comment", { id: markId }).run();
+    if (!wasEditable) editor.setEditable(false);
     setActiveMarkId(markId);
     setDraftComment("");
     // On stacked layouts the rail lives below the post; bring the composer into view.
@@ -280,6 +302,15 @@ export default function ReviewEditor({
     comments.filter((c) => c.parentId === id).sort((a, b) => a.createdAt.localeCompare(b.createdAt));
   const openComments = topLevel.filter((c) => !c.resolved);
   const resolvedComments = topLevel.filter((c) => c.resolved);
+
+  // Comment marks whose text still exists in the document; anything else is
+  // an orphan (its anchor was deleted, e.g. by an accepted suggestion).
+  const anchoredMarkIds = new Set<string>();
+  editor.state.doc.descendants((node) => {
+    for (const m of node.marks) {
+      if (m.type.name === "comment" && m.attrs.id) anchoredMarkIds.add(m.attrs.id as string);
+    }
+  });
 
   const saveLabel =
     saveState === "saved" ? "Saved" : saveState === "saving" ? "Saving…" : saveState === "error" ? "Save failed" : "Editing…";
@@ -388,7 +419,7 @@ export default function ReviewEditor({
         <div className="border-b border-[#fde68a] bg-[#fffbeb]">
           <p className="mx-auto max-w-[680px] px-4 py-2.5 text-[13px] leading-snug text-[#92400e]">
             🔒 <strong>{lockedBy}</strong> is editing right now. This session allows one editor at a
-            time, so you can read along until they pause. The page updates automatically.
+            time, so you can read along and comment until they pause. The page updates automatically.
           </p>
         </div>
       )}
@@ -468,8 +499,11 @@ export default function ReviewEditor({
               {openComments.map((c) => (
                 <div
                   key={c.id}
-                  className="cursor-pointer rounded-xl border border-[#e7ddcf] bg-white p-3.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors hover:border-[#ffb48a]"
-                  onClick={() => jumpToMark(c.markId)}
+                  className={
+                    "rounded-xl border border-[#e7ddcf] bg-white p-3.5 text-sm shadow-[0_1px_2px_rgba(0,0,0,0.04)] transition-colors " +
+                    (anchoredMarkIds.has(c.markId) ? "cursor-pointer hover:border-[#ffb48a]" : "opacity-80")
+                  }
+                  onClick={() => anchoredMarkIds.has(c.markId) && jumpToMark(c.markId)}
                 >
                   <div className="mb-1 flex items-center justify-between">
                     <span className="font-semibold">{c.authorName}</span>
@@ -484,6 +518,9 @@ export default function ReviewEditor({
                     </button>
                   </div>
                   <p className="whitespace-pre-wrap leading-snug text-[#454545]">{c.body}</p>
+                  {!anchoredMarkIds.has(c.markId) && (
+                    <p className="mt-1 text-xs italic text-[#b5a793]">The text this refers to was removed.</p>
+                  )}
 
                   {repliesFor(c.id).length > 0 && (
                     <div className="mt-2 space-y-2 border-l-2 border-[#f0e9dd] pl-3">

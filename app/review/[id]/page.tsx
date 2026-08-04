@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import Logo from "@/components/Logo";
+import { toast } from "@/components/Toast";
 import ReviewEditor, { type CommentRow } from "@/components/ReviewEditor";
 import { getConnection, getOwnerToken } from "@/lib/client/connection";
 import type { PMNode } from "@/lib/editor/convert";
@@ -12,6 +13,7 @@ type SessionRow = {
   doc: PMNode;
   status: string;
   shareToken: string;
+  subdomain: string;
   substackDraftId: number;
   editMode?: "open" | "single";
 };
@@ -77,11 +79,12 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
     return <main className="flex min-h-screen items-center justify-center text-[#9b9b9b]">Opening the draft…</main>;
   }
 
-  const saveDoc = async (doc: PMNode) => {
+  const saveDoc = async (doc: PMNode, opts?: { keepalive?: boolean }) => {
     const r = await fetch(`/api/sessions/${id}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json", "x-owner-token": ownerToken },
       body: JSON.stringify({ doc }),
+      keepalive: opts?.keepalive,
     });
     if (!r.ok) throw new Error("save failed");
   };
@@ -153,7 +156,7 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
       // Remount the editor with the restored document.
       window.location.reload();
     } else {
-      alert((await r.json()).error ?? "restore failed");
+      toast((await r.json()).error ?? "Restore failed.", "error");
     }
   };
 
@@ -242,7 +245,15 @@ export default function OwnerReviewPage({ params }: { params: Promise<{ id: stri
               <button onClick={() => void toggleHistory()} className="btn-ghost px-4 py-2 text-sm" title="Version history">
                 🕘 History
               </button>
-              <span className="flex items-center gap-1.5 text-sm font-medium text-green-700"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" /></svg>Pushed to Substack</span>
+              <span className="flex items-center gap-1.5 text-sm font-medium text-green-700"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M4 12.5 9.5 18 20 6.5" /></svg>Pushed</span>
+              <a
+                href={`https://${session.subdomain}.substack.com/publish/post/${session.substackDraftId}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="btn-orange px-4 py-2 text-sm"
+              >
+                Open in Substack ↗
+              </a>
             </>
           ) : (
             <>

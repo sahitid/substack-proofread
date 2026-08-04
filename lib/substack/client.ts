@@ -105,6 +105,7 @@ const DRAFTS_PAGE_SIZE = 25;
 
 export async function listDrafts(cfg: SubstackConfig, limit = DRAFTS_PAGE_SIZE): Promise<DraftSummary[]> {
   const all: DraftSummary[] = [];
+  const seen = new Set<number>();
   for (let offset = 0; all.length < limit; offset += DRAFTS_PAGE_SIZE) {
     let page: DraftSummary[];
     try {
@@ -117,8 +118,12 @@ export async function listDrafts(cfg: SubstackConfig, limit = DRAFTS_PAGE_SIZE):
       if (offset === 0) throw e;
       break;
     }
-    all.push(...page);
-    if (page.length < DRAFTS_PAGE_SIZE) break;
+    // Some API versions ignore the offset param and return page 1 again;
+    // dedupe by id and stop as soon as a page brings nothing new.
+    const fresh = page.filter((d) => !seen.has(d.id));
+    fresh.forEach((d) => seen.add(d.id));
+    all.push(...fresh);
+    if (page.length < DRAFTS_PAGE_SIZE || fresh.length === 0) break;
   }
   return all.slice(0, limit);
 }

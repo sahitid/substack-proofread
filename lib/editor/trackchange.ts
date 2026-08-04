@@ -97,7 +97,8 @@ export const InsertionMark = Mark.create({
     ]
   },
   renderHTML ({ HTMLAttributes }) {
-    return ['insert', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes), 0]
+    const who = HTMLAttributes['data-op-user-nickname']
+    return ['insert', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, who ? { title: `Suggested by ${who}` } : {}), 0]
   }
 })
 
@@ -126,7 +127,8 @@ export const DeletionMark = Mark.create({
     ]
   },
   renderHTML ({ HTMLAttributes }) {
-    return ['delete', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes), 0]
+    const who = HTMLAttributes['data-op-user-nickname']
+    return ['delete', mergeAttributes(this.options.HTMLAttributes, HTMLAttributes, who ? { title: `Deletion suggested by ${who}` } : {}), 0]
   }
 })
 

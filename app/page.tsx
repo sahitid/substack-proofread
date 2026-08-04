@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from "react";
 import Demo, { DemoSteps } from "@/components/Demo";
 import Features from "@/components/Features";
 import Logo from "@/components/Logo";
+import { toast } from "@/components/Toast";
 import {
   clearConnection,
   forgetSession,
@@ -86,9 +87,10 @@ export default function Home() {
     }, 500);
   };
 
-  if (!hydrated) return null;
-
-  const viewingLanding = !conn || showLanding;
+  // Before hydration we render the landing page so the first paint (and
+  // crawlers) see real content; connected users swap to their drafts as
+  // soon as the client reads the stored connection.
+  const viewingLanding = !hydrated || !conn || showLanding;
 
   return (
     <div className="flex min-h-screen flex-col">
@@ -307,8 +309,21 @@ function Workspace({ conn }: { conn: Connection }) {
   const [busyDraft, setBusyDraft] = useState<number | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
+  const [activity, setActivity] = useState<Record<string, { openComments: number; othersHere: string[] }>>({});
+
   const load = useCallback(() => {
-    setSessions(getMySessions());
+    const mine = getMySessions();
+    setSessions(mine);
+    if (mine.length > 0) {
+      fetch("/api/sessions/activity", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ sessions: mine.map((s) => ({ id: s.id, ownerToken: s.ownerToken })) }),
+      })
+        .then((r) => (r.ok ? r.json() : null))
+        .then((d) => d?.activity && setActivity(d.activity))
+        .catch(() => {});
+    }
     fetch("/api/substack/drafts", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -344,7 +359,7 @@ function Workspace({ conn }: { conn: Connection }) {
       });
       setSessions(getMySessions());
     } catch (e) {
-      alert(String(e instanceof Error ? e.message : e));
+      toast(String(e instanceof Error ? e.message : e), "error");
     } finally {
       setBusyDraft(null);
     }
@@ -405,15 +420,22 @@ function Workspace({ conn }: { conn: Connection }) {
     </div>
   );
 
-  const ActiveChip = ({ s }: { s: MySession }) => (
-    <span
-      className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]"
-      title="Friends with the link can suggest edits right now"
-    >
-      <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6719]" />
-      REVIEW OPEN
-    </span>
-  );
+  const ActiveChip = ({ s }: { s: MySession }) => {
+    const a = activity[s.id];
+    const extras: string[] = [];
+    if (a && a.openComments > 0) extras.push(`${a.openComments} comment${a.openComments === 1 ? "" : "s"}`);
+    if (a && a.othersHere.length > 0) extras.push(`${a.othersHere[0]}${a.othersHere.length > 1 ? ` +${a.othersHere.length - 1}` : ""} here now`);
+    return (
+      <span
+        className="flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full bg-[#fff0e8] px-2 py-0.5 text-[11px] font-semibold text-[#d4551a]"
+        title="Friends with the link can suggest edits right now"
+      >
+        <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-[#ff6719]" />
+        REVIEW OPEN
+        {extras.length > 0 && <span className="font-medium text-[#a8541f]">· {extras.join(" · ")}</span>}
+      </span>
+    );
+  };
 
   return (
     <main className="mx-auto w-full max-w-3xl flex-1 px-4 py-8">
@@ -457,6 +479,16 @@ function Workspace({ conn }: { conn: Connection }) {
                   </button>
                 </div>
               </div>
+
+              {sessions.length === 0 && unpublished.length > 0 && (
+                <div className="mt-5 flex items-center gap-3 rounded-xl border border-[#ffd9c2] bg-[#fff7f2] px-4 py-3 text-sm text-[#8a4a22]">
+                  <span className="text-base">👋</span>
+                  <span>
+                    Pick a draft and hit <strong>Send for proofreading</strong> to get a link your friends can
+                    suggest edits on. Nothing touches Substack until you push it back.
+                  </span>
+                </div>
+              )}
 
               {unpublished.length === 0 && (
                 <p className="py-6 text-sm text-[#9b9b9b]">

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Geist, Spectral } from "next/font/google";
+import Toaster from "@/components/Toast";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -26,7 +27,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className={`${geistSans.variable} ${spectral.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col bg-white text-[#1a1a1a]">{children}</body>
+      <body className="min-h-full flex flex-col bg-white text-[#1a1a1a]">
+        {children}
+        <Toaster />
+      </body>
     </html>
   );
 }

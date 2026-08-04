@@ -2,6 +2,7 @@
 
 import { use, useEffect, useState } from "react";
 import Logo from "@/components/Logo";
+import { toast } from "@/components/Toast";
 import ReviewEditor, { type CommentRow } from "@/components/ReviewEditor";
 import type { PMNode } from "@/lib/editor/convert";
 
@@ -66,9 +67,16 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
             className="mx-auto mt-3 flex max-w-xs gap-2"
             onSubmit={(e) => {
               e.preventDefault();
-              if (!name.trim()) return;
-              localStorage.setItem("sp_guest_name", name.trim());
-              setConfirmedName(name.trim());
+              const clean = name.trim();
+              if (!clean) return;
+              // "Author" is how the draft's owner appears; "You" is ambiguous
+              // in threads. Neither can be claimed by a guest.
+              if (/^(author|you)$/i.test(clean)) {
+                toast("That name is reserved. Pick another.", "error");
+                return;
+              }
+              localStorage.setItem("sp_guest_name", clean);
+              setConfirmedName(clean);
             }}
           >
             <input
@@ -95,11 +103,12 @@ export default function GuestReviewPage({ params }: { params: Promise<{ token: s
       readOnly={data.status !== "open"}
       backHref={undefined}
       shareToken={token}
-      onSaveDoc={async (doc) => {
+      onSaveDoc={async (doc, opts) => {
         const r = await fetch(`/api/p/${token}`, {
           method: "PATCH",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ doc }),
+          keepalive: opts?.keepalive,
         });
         if (!r.ok) throw new Error("save failed");
       }}
