@@ -172,8 +172,9 @@ export async function listDrafts(cfg: SubstackConfig, limit = DRAFTS_PAGE_SIZE):
   const drafts = await collectPages(cfg, first.pathFor, limit, first.page);
   if (first.pathFor !== PM_DRAFTS) return drafts;
 
-  // /post_management/drafts excludes published posts; fetch them separately.
-  const published = await collectPages(cfg, PM_PUBLISHED, limit);
+  // /post_management/drafts excludes published posts; fill the rest of `limit` with them.
+  if (drafts.length >= limit) return drafts;
+  const published = await collectPages(cfg, PM_PUBLISHED, limit - drafts.length);
   const ids = new Set(drafts.map((d) => d.id));
   return [...drafts, ...published.filter((d) => !ids.has(d.id)).map((d) => ({ ...d, is_published: true }))];
 }
