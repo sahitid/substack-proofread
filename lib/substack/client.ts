@@ -103,20 +103,58 @@ function asDraftArray(payload: unknown): DraftSummary[] {
 /** Substack rejects limit values above 25, so page in chunks of 25. */
 const DRAFTS_PAGE_SIZE = 25;
 
-export async function listDrafts(cfg: SubstackConfig, limit = DRAFTS_PAGE_SIZE): Promise<DraftSummary[]> {
+const postManagementPath = (kind: "drafts" | "published", orderBy: string) => (offset: number) =>
+  `/post_management/${kind}?offset=${offset}&limit=${DRAFTS_PAGE_SIZE}&order_by=${orderBy}&order_direction=desc`;
+
+const PM_DRAFTS = postManagementPath("drafts", "draft_updated_at");
+const PM_PUBLISHED = postManagementPath("published", "post_date");
+
+/**
+ * Draft-list endpoints, newest first. Substack's dashboard uses
+ * /post_management/drafts; the older /drafts list (which also included
+ * published posts) started rejecting requests without a valid `filter`
+ * param, so it is only a fallback.
+ */
+const DRAFT_LIST_PATHS: ((offset: number) => string)[] = [
+  PM_DRAFTS,
+  (offset) => `/drafts?limit=${DRAFTS_PAGE_SIZE}${offset ? `&offset=${offset}` : ""}`,
+];
+
+/** First page from the first endpoint this account's API accepts. */
+async function firstDraftPage(cfg: SubstackConfig): Promise<{ page: DraftSummary[]; pathFor: (offset: number) => string }> {
+  let lastError: unknown;
+  for (const pathFor of DRAFT_LIST_PATHS) {
+    try {
+      return { page: asDraftArray(await request<unknown>(cfg, pathFor(0))), pathFor };
+    } catch (e) {
+      // Auth failures won't improve on another endpoint; surface them now.
+      if (e instanceof SubstackError && (e.status === 401 || e.status === 403)) throw e;
+      lastError = e;
+    }
+  }
+  throw lastError;
+}
+
+/** Pages through `pathFor` until `limit` unique posts; pages after the first are best-effort. */
+async function collectPages(
+  cfg: SubstackConfig,
+  pathFor: (offset: number) => string,
+  limit: number,
+  firstPage?: DraftSummary[],
+): Promise<DraftSummary[]> {
   const all: DraftSummary[] = [];
   const seen = new Set<number>();
   for (let offset = 0; all.length < limit; offset += DRAFTS_PAGE_SIZE) {
     let page: DraftSummary[];
-    try {
-      page = asDraftArray(
-        await request<unknown>(cfg, `/drafts?limit=${DRAFTS_PAGE_SIZE}${offset ? `&offset=${offset}` : ""}`),
-      );
-    } catch (e) {
-      // The first page must succeed; later pages are best-effort in case
-      // this account's API version dislikes the offset param.
-      if (offset === 0) throw e;
-      break;
+    if (offset === 0 && firstPage) {
+      page = firstPage;
+    } else {
+      try {
+        page = asDraftArray(await request<unknown>(cfg, pathFor(offset)));
+      } catch {
+        // Some API versions dislike the offset param.
+        break;
+      }
     }
     // Some API versions ignore the offset param and return page 1 again;
     // dedupe by id and stop as soon as a page brings nothing new.
@@ -126,6 +164,19 @@ export async function listDrafts(cfg: SubstackConfig, limit = DRAFTS_PAGE_SIZE):
     if (page.length < DRAFTS_PAGE_SIZE || fresh.length === 0) break;
   }
   return all.slice(0, limit);
+}
+
+/** Unpublished drafts plus published posts (the workspace lists both). */
+export async function listDrafts(cfg: SubstackConfig, limit = DRAFTS_PAGE_SIZE): Promise<DraftSummary[]> {
+  const first = await firstDraftPage(cfg);
+  const drafts = await collectPages(cfg, first.pathFor, limit, first.page);
+  if (first.pathFor !== PM_DRAFTS) return drafts;
+
+  // /post_management/drafts excludes published posts; fill the rest of `limit` with them.
+  if (drafts.length >= limit) return drafts;
+  const published = await collectPages(cfg, PM_PUBLISHED, limit - drafts.length);
+  const ids = new Set(drafts.map((d) => d.id));
+  return [...drafts, ...published.filter((d) => !ids.has(d.id)).map((d) => ({ ...d, is_published: true }))];
 }
 
 export async function getDraft(cfg: SubstackConfig, id: number): Promise<Draft> {
