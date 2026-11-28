@@ -103,20 +103,47 @@ function asDraftArray(payload: unknown): DraftSummary[] {
 /** Substack rejects limit values above 25, so page in chunks of 25. */
 const DRAFTS_PAGE_SIZE = 25;
 
+/**
+ * Draft-list endpoints, newest first. Substack's dashboard uses
+ * /post_management/drafts; the older /drafts list started rejecting requests
+ * without a valid `filter` param, so it is only a fallback.
+ */
+const DRAFT_LIST_PATHS: ((offset: number) => string)[] = [
+  (offset) =>
+    `/post_management/drafts?offset=${offset}&limit=${DRAFTS_PAGE_SIZE}&order_by=draft_updated_at&order_direction=desc`,
+  (offset) => `/drafts?limit=${DRAFTS_PAGE_SIZE}${offset ? `&offset=${offset}` : ""}`,
+];
+
+/** First page from the first endpoint this account's API accepts. */
+async function firstDraftPage(cfg: SubstackConfig): Promise<{ page: DraftSummary[]; pathFor: (offset: number) => string }> {
+  let lastError: unknown;
+  for (const pathFor of DRAFT_LIST_PATHS) {
+    try {
+      return { page: asDraftArray(await request<unknown>(cfg, pathFor(0))), pathFor };
+    } catch (e) {
+      // Auth failures won't improve on another endpoint; surface them now.
+      if (e instanceof SubstackError && (e.status === 401 || e.status === 403)) throw e;
+      lastError = e;
+    }
+  }
+  throw lastError;
+}
+
 export async function listDrafts(cfg: SubstackConfig, limit = DRAFTS_PAGE_SIZE): Promise<DraftSummary[]> {
   const all: DraftSummary[] = [];
   const seen = new Set<number>();
+  const first = await firstDraftPage(cfg);
   for (let offset = 0; all.length < limit; offset += DRAFTS_PAGE_SIZE) {
     let page: DraftSummary[];
-    try {
-      page = asDraftArray(
-        await request<unknown>(cfg, `/drafts?limit=${DRAFTS_PAGE_SIZE}${offset ? `&offset=${offset}` : ""}`),
-      );
-    } catch (e) {
-      // The first page must succeed; later pages are best-effort in case
-      // this account's API version dislikes the offset param.
-      if (offset === 0) throw e;
-      break;
+    if (offset === 0) {
+      page = first.page;
+    } else {
+      try {
+        page = asDraftArray(await request<unknown>(cfg, first.pathFor(offset)));
+      } catch {
+        // Later pages are best-effort in case this API version dislikes offset.
+        break;
+      }
     }
     // Some API versions ignore the offset param and return page 1 again;
     // dedupe by id and stop as soon as a page brings nothing new.
