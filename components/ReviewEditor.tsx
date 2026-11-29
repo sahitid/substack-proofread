@@ -6,6 +6,7 @@ import { toast } from "@/components/Toast";
 import Toolbar from "@/components/Toolbar";
 import { generateHTML } from "@tiptap/core";
 import { editorExtensions, schemaExtensions } from "@/lib/editor/extensions";
+import { setSyncedContent } from "@/lib/editor/sync";
 import { finalizeForPreview, reviewerHue, reviewerNames, reviewerStyles, suggestionRanges } from "@/lib/editor/review-utils";
 import type { PMNode } from "@/lib/editor/convert";
 
@@ -126,6 +127,7 @@ export default function ReviewEditor({
       },
     },
     onUpdate: ({ editor }) => {
+      saveStateRef.current = "dirty";
       setSaveState("dirty");
       if (saveTimer.current) clearTimeout(saveTimer.current);
       saveTimer.current = setTimeout(async () => {
@@ -184,31 +186,40 @@ export default function ReviewEditor({
           locked = winner?.name ?? null;
         }
         setLockedBy(locked);
-        editor.setEditable(!locked);
+        // Presence changes aren't document edits and must not trigger autosave.
+        editor.setEditable(!locked, false);
 
         // Live sync: adopt others' changes whenever we have nothing unsaved.
+        const canSync = () =>
+          !stopped &&
+          !editor.isDestroyed &&
+          saveStateRef.current === "saved" &&
+          !editor.isFocused &&
+          !editor.view.composing &&
+          !activeMarkIdRef.current;
         if (lastSyncedAt.current === null) {
           lastSyncedAt.current = d.updatedAt;
         } else if (
           d.updatedAt > lastSyncedAt.current &&
-          saveStateRef.current === "saved" &&
           // Never swap the document under an active cursor or an open
           // comment composer; we'll catch up on a later beat.
-          !editor.isFocused &&
-          !activeMarkIdRef.current
+          canSync()
         ) {
+          const localDoc = editor.state.doc;
           const dr = await fetch(`/api/p/${shareToken}`);
           if (dr.ok && !stopped) {
             const dd = await dr.json();
+            // The user may have resumed editing while the request was in flight.
+            if (!canSync() || editor.state.doc !== localDoc) return;
             const { from, to } = editor.state.selection;
             const scrollX = window.scrollX;
             const scrollY = window.scrollY;
-            editor.commands.setContent(dd.doc, { emitUpdate: false });
+            setSyncedContent(editor, dd.doc);
             const max = editor.state.doc.content.size;
             editor.commands.setTextSelection({ from: Math.min(from, max), to: Math.min(to, max) });
             window.scrollTo(scrollX, scrollY);
             if (Array.isArray(dd.comments)) setComments(dd.comments);
-            lastSyncedAt.current = d.updatedAt;
+            lastSyncedAt.current = dd.updatedAt;
           }
         }
       } catch {

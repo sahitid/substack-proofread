@@ -17,6 +17,7 @@ export const TRACK_COMMAND_ACCEPT_ALL = 'accept-all'
 export const TRACK_COMMAND_REJECT = 'reject'
 export const TRACK_COMMAND_REJECT_ALL = 'reject-all'
 const TRACK_MANUAL_CHANGED_META = 'trackManualChanged'
+export const TRACK_REMOTE_SYNC_META = 'trackRemoteSync'
 
 export type TRACK_COMMAND_TYPE = 'accept' | 'accept-all' | 'reject' | 'reject-all'
 type TrackChangeOptions = {
@@ -163,6 +164,7 @@ const clampSelectionPos = (docSize: number, pos: number) => Math.max(0, Math.min
 const shouldIgnoreTransaction = (transaction: Transaction) => {
   if (!transaction.docChanged) { return true }
   if (transaction.getMeta(TRACK_MANUAL_CHANGED_META)) { return true }
+  if (transaction.getMeta(TRACK_REMOTE_SYNC_META)) { return true }
   if (transaction.getMeta('history$')) { return true }
 
   const syncMeta = transaction.getMeta('y-sync$')
